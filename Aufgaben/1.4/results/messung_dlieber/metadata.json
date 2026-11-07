@@ -1,0 +1,99 @@
+{
+  "hardware": {
+    "os": "macOS-27.0.1-arm64-arm-64bit-Mach-O",
+    "architecture": "arm64",
+    "logical_cpus": 18,
+    "cpu_and_caches": "machdep.cpu.brand_string: Apple M5 Pro\nhw.model: Mac17,8\nhw.memsize: 51539607552\nhw.cachelinesize: 128\nhw.l1dcachesize: 65536\nhw.l1icachesize: 131072\nhw.l2cachesize: 8388608\nhw.perflevel0.name: Super\nhw.perflevel0.physicalcpu: 6\nhw.perflevel0.l1dcachesize: 131072\nhw.perflevel0.l1icachesize: 196608\nhw.perflevel0.l2cachesize: 16777216\nhw.perflevel0.cpusperl2: 6\nhw.perflevel1.name: Performance\nhw.perflevel1.physicalcpu: 12\nhw.perflevel1.l1dcachesize: 65536\nhw.perflevel1.l1icachesize: 131072\nhw.perflevel1.l2cachesize: 8388608\nhw.perflevel1.cpusperl2: 6",
+    "ram_bytes": 51539607552
+  },
+  "compiler_version": "Apple clang version 21.0.0 (clang-2100.3.34.2)\nTarget: arm64-apple-darwin27.0.0\nThread model: posix\nInstalledDir: /Library/Developer/CommandLineTools/usr/bin",
+  "build_command": [
+    "c++",
+    "-std=c++17",
+    "-O3",
+    "-Wall",
+    "-Wextra",
+    "-Wpedantic",
+    "/Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/Aufgaben/1.4/main.cpp",
+    "/Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/Aufgaben/1.4/extern_mergesort.cpp",
+    "-o",
+    "/Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/results/messung_dlieber/prog"
+  ],
+  "exponents": [
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25
+  ],
+  "element_bytes": [
+    4,
+    64
+  ],
+  "M_B_pairs": [
+    [
+      16384,
+      4096
+    ],
+    [
+      65536,
+      4096
+    ],
+    [
+      262144,
+      64
+    ],
+    [
+      262144,
+      256
+    ],
+    [
+      262144,
+      1024
+    ],
+    [
+      262144,
+      4096
+    ],
+    [
+      262144,
+      16384
+    ],
+    [
+      262144,
+      65536
+    ],
+    [
+      1048576,
+      4096
+    ],
+    [
+      4194304,
+      4096
+    ],
+    [
+      16777216,
+      4096
+    ],
+    [
+      67108864,
+      4096
+    ]
+  ],
+  "repeats": 5,
+  "warmups": 1,
+  "seed": 1729,
+  "memory_budget_bytes": 12884901888,
+  "completed_cases": 336,
+  "skipped_cases": 0,
+  "status": "complete"
+}

@@ -9,12 +9,28 @@
 // Without arguments: small test suite (n = 2^12, 2^16, 2^20).
 // A single data point; --n is the exponent of the power of two:
 //   extern_mergesort --n 20 --elem 64 --M 262144 --B 4096
+// Full, reproducible benchmark: python3 benchmark.py --output messung
 
 #ifndef EXTERN_MERGESORT
 #define EXTERN_MERGESORT
 
 #include <cstdint>
+#include <type_traits>
 #include <vector>
+
+struct BenchmarkOptions {
+    unsigned repeats = 1;
+    unsigned warmups = 0;
+    std::uint32_t seed = 1;
+    bool csv = false;
+};
+
+struct Measurement {
+    bool csv = false;
+    bool report = true;
+    unsigned repetition = 1;
+    std::uint32_t seed = 1;
+};
 
 struct Stats {
     std::uint64_t reads = 0;
@@ -31,7 +47,6 @@ struct Run {
 struct Pair {
     std::size_t memory_bytes;
     std::size_t block_bytes;
-    const char *label;
 };
 
 struct Fat {
@@ -74,11 +89,12 @@ void merge_runs(const std::vector<T> &source, std::vector<T> &target, const Run 
 
 template <class T, class Gen, class KeyOf>
 bool one_case(const char *kind, std::size_t n, std::size_t memory_bytes, std::size_t block_bytes,
-              Gen generate, KeyOf key_of);
+              Gen generate, KeyOf key_of, const Measurement &measurement = {});
 
 bool self_test();
-void print_header();
+void print_header(bool csv = false);
 bool run_matrix();
-bool run_single(int exponent, int elem, std::size_t memory_bytes, std::size_t block_bytes);
+bool run_single(int exponent, int elem, std::size_t memory_bytes, std::size_t block_bytes,
+                const BenchmarkOptions &options = {}, bool header = true);
 
 #endif
