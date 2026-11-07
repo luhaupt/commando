@@ -1,0 +1,4 @@
+.zed
+.clangd
+**/*.[d|o]
+**/prog

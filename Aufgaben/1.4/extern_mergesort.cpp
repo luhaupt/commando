@@ -13,40 +13,22 @@
 // Ein einzelner Punkt, --n ist der Exponent der Zweierpotenz:
 //   extern_mergesort --n 20 --elem 64 --M 262144 --B 4096
 
+#include "extern_mergesort.hpp"
+
 #include <algorithm>
 #include <chrono>
-#include <cstdint>
 #include <iomanip>
 #include <iostream>
 #include <queue>
 #include <random>
 #include <stdexcept>
 #include <string>
-#include <utility>
-#include <vector>
-
-struct Stats {
-    std::uint64_t reads = 0;
-    std::uint64_t writes = 0;
-    std::uint64_t levels = 0;
-    std::uint64_t ios() const { return reads + writes; }
-};
-
-struct Run {
-    std::size_t begin = 0;
-    std::size_t end = 0;
-};
-
-template <class T, class KeyOf>
-void merge_runs(const std::vector<T>& source, std::vector<T>& target, const Run* runs,
-                std::size_t run_count, std::size_t& written, std::size_t per_block, KeyOf key_of,
-                Stats& stats);
 
 // k = M / (2B) Läufe gleichzeitig, jeder mit einem Block der Grösse B.
 // Die Runs der ersten Stufe sind höchstens M/2 Bytes lang.
 template <class T, class KeyOf>
-void external_mergesort(std::vector<T>& data, std::size_t memory_bytes, std::size_t block_bytes,
-                        KeyOf key_of, Stats& stats) {
+void external_mergesort(std::vector<T> &data, std::size_t memory_bytes, std::size_t block_bytes, KeyOf key_of,
+                        Stats &stats) {
     const std::size_t n = data.size();
     if (n <= 1) {
         return;
@@ -72,9 +54,8 @@ void external_mergesort(std::vector<T>& data, std::size_t memory_bytes, std::siz
         const std::size_t len = std::min(per_chunk, n - i);
         const std::uint64_t blocks = (len + per_block - 1) / per_block;
         stats.reads += blocks;
-        std::sort(data.begin() + static_cast<std::ptrdiff_t>(i),
-                  data.begin() + static_cast<std::ptrdiff_t>(i + len),
-                  [&](const T& left, const T& right) { return key_of(left) < key_of(right); });
+        std::sort(data.begin() + static_cast<std::ptrdiff_t>(i), data.begin() + static_cast<std::ptrdiff_t>(i + len),
+                  [&](const T &left, const T &right) { return key_of(left) < key_of(right); });
         stats.writes += blocks;
     }
 
@@ -88,8 +69,8 @@ void external_mergesort(std::vector<T>& data, std::size_t memory_bytes, std::siz
     bool source_is_other = false;
 
     while (runs.size() > 1) {
-        const std::vector<T>& source = source_is_other ? other : data;
-        std::vector<T>& target = source_is_other ? data : other;
+        const std::vector<T> &source = source_is_other ? other : data;
+        std::vector<T> &target = source_is_other ? data : other;
         std::vector<Run> next;
         next.reserve((runs.size() + ways - 1) / ways);
         std::size_t written = 0;
@@ -114,9 +95,8 @@ void external_mergesort(std::vector<T>& data, std::size_t memory_bytes, std::siz
 }
 
 template <class T, class KeyOf>
-void merge_runs(const std::vector<T>& source, std::vector<T>& target, const Run* runs,
-                std::size_t run_count, std::size_t& written, std::size_t per_block, KeyOf key_of,
-                Stats& stats) {
+void merge_runs(const std::vector<T> &source, std::vector<T> &target, const Run *runs, std::size_t run_count,
+                std::size_t &written, std::size_t per_block, KeyOf key_of, Stats &stats) {
     using Key = std::decay_t<decltype(key_of(source.front()))>;
 
     struct Buffer {
@@ -129,8 +109,8 @@ void merge_runs(const std::vector<T>& source, std::vector<T>& target, const Run*
     struct Head {
         Key key{};
         std::uint32_t run = 0;
-        bool operator<(const Head& other) const { return key < other.key; }
-        bool operator>(const Head& other) const { return key > other.key; }
+        bool operator<(const Head &other) const { return key < other.key; }
+        bool operator>(const Head &other) const { return key > other.key; }
     };
 
     std::vector<Buffer> buffers(run_count);
@@ -141,7 +121,7 @@ void merge_runs(const std::vector<T>& source, std::vector<T>& target, const Run*
     }
 
     auto load = [&](std::size_t index) -> bool {
-        Buffer& buffer = buffers[index];
+        Buffer &buffer = buffers[index];
         if (buffer.next >= buffer.end) {
             return false;
         }
@@ -178,7 +158,7 @@ void merge_runs(const std::vector<T>& source, std::vector<T>& target, const Run*
     while (!heap.empty()) {
         const Head head = heap.top();
         heap.pop();
-        Buffer& buffer = buffers[head.run];
+        Buffer &buffer = buffers[head.run];
         out.push_back(buffer.items[buffer.pos]);
         if (out.size() == per_block) {
             flush();
@@ -199,8 +179,8 @@ struct Fat {
 static_assert(sizeof(Fat) == 64, "Fat-Element soll 64 Byte belegen");
 
 template <class T, class Gen, class KeyOf>
-bool one_case(const char* kind, std::size_t n, std::size_t memory_bytes, std::size_t block_bytes,
-              Gen generate, KeyOf key_of) {
+bool one_case(const char *kind, std::size_t n, std::size_t memory_bytes, std::size_t block_bytes, Gen generate,
+              KeyOf key_of) {
     std::vector<T> data(n);
     std::uint64_t fingerprint = 0;
     std::uint64_t sum = 0;
@@ -222,11 +202,11 @@ bool one_case(const char* kind, std::size_t n, std::size_t memory_bytes, std::si
     const auto stopped = std::chrono::steady_clock::now();
     const double seconds = std::chrono::duration<double>(stopped - started).count();
 
-    auto by_key = [&](const T& left, const T& right) { return key_of(left) < key_of(right); };
+    auto by_key = [&](const T &left, const T &right) { return key_of(left) < key_of(right); };
     bool ok = std::is_sorted(data.begin(), data.end(), by_key);
     std::uint64_t after = 0;
     std::uint64_t sum_after = 0;
-    for (const T& item : data) {
+    for (const T &item : data) {
         const auto key = static_cast<std::uint64_t>(key_of(item));
         after ^= key;
         sum_after += key;
@@ -243,11 +223,11 @@ bool one_case(const char* kind, std::size_t n, std::size_t memory_bytes, std::si
         }
     }
 
-    std::cout << std::left << std::setw(8) << kind << std::setw(12) << n << std::setw(8) << sizeof(T)
-              << std::setw(12) << memory_bytes << std::setw(10) << block_bytes << std::setw(12) << std::fixed
-              << std::setprecision(4) << seconds << std::setw(16) << std::scientific << std::setprecision(3)
-              << (n == 0 ? 0.0 : seconds / static_cast<double>(n)) << std::defaultfloat << std::setw(14)
-              << stats.ios() << (ok ? "ok" : "FEHLER") << '\n';
+    std::cout << std::left << std::setw(8) << kind << std::setw(12) << n << std::setw(8) << sizeof(T) << std::setw(12)
+              << memory_bytes << std::setw(10) << block_bytes << std::setw(12) << std::fixed << std::setprecision(4)
+              << seconds << std::setw(16) << std::scientific << std::setprecision(3)
+              << (n == 0 ? 0.0 : seconds / static_cast<double>(n)) << std::defaultfloat << std::setw(14) << stats.ios()
+              << (ok ? "ok" : "FEHLER") << '\n';
     return ok;
 }
 
@@ -266,9 +246,9 @@ bool self_test() {
             values[i].key = 1000 - i * 3;
         }
         Stats stats;
-        external_mergesort(values, 512, 64, [](const Fat& item) { return item.key; }, stats);
+        external_mergesort(values, 512, 64, [](const Fat &item) { return item.key; }, stats);
         if (!std::is_sorted(values.begin(), values.end(),
-                            [](const Fat& left, const Fat& right) { return left.key < right.key; })) {
+                            [](const Fat &left, const Fat &right) { return left.key < right.key; })) {
             return false;
         }
         if (values.front().key != 1000 - 99 * 3 || values.back().key != 1000) {
@@ -279,15 +259,15 @@ bool self_test() {
 }
 
 void print_header() {
-    std::cout << std::left << std::setw(8) << "typ" << std::setw(12) << "n" << std::setw(8) << "Byte"
-              << std::setw(12) << "M" << std::setw(10) << "B" << std::setw(12) << "Sekunden" << std::setw(16)
-              << "Sek/Schlüssel" << std::setw(14) << "I/Os" << "Prüfung" << '\n';
+    std::cout << std::left << std::setw(8) << "typ" << std::setw(12) << "n" << std::setw(8) << "Byte" << std::setw(12)
+              << "M" << std::setw(10) << "B" << std::setw(12) << "Sekunden" << std::setw(16) << "Sek/Schlüssel"
+              << std::setw(14) << "I/Os" << "Prüfung" << '\n';
 }
 
 struct Pair {
     std::size_t memory_bytes;
     std::size_t block_bytes;
-    const char* label;
+    const char *label;
 };
 
 bool run_matrix() {
@@ -314,15 +294,14 @@ bool run_matrix() {
             fats[i].key = fat_dist(rng);
         }
 
-        for (const Pair& pair : pairs) {
+        for (const Pair &pair : pairs) {
             ok = one_case<int>(
-                     pair.label, n, pair.memory_bytes, pair.block_bytes,
-                     [&](std::size_t i) { return ints[i]; }, [](int value) { return value; }) &&
+                     pair.label, n, pair.memory_bytes, pair.block_bytes, [&](std::size_t i) { return ints[i]; },
+                     [](int value) { return value; }) &&
                  ok;
             ok = one_case<Fat>(
-                     pair.label, n, pair.memory_bytes, pair.block_bytes,
-                     [&](std::size_t i) { return fats[i]; },
-                     [](const Fat& item) { return item.key; }) &&
+                     pair.label, n, pair.memory_bytes, pair.block_bytes, [&](std::size_t i) { return fats[i]; },
+                     [](const Fat &item) { return item.key; }) &&
                  ok;
         }
     }
@@ -342,7 +321,7 @@ bool run_single(int exponent, int elem, std::size_t memory_bytes, std::size_t bl
     if (elem == 4) {
         std::uniform_int_distribution<int> dist;
         std::vector<int> pool(n);
-        for (int& value : pool) {
+        for (int &value : pool) {
             value = dist(rng);
         }
         return one_case<int>(
@@ -351,72 +330,10 @@ bool run_single(int exponent, int elem, std::size_t memory_bytes, std::size_t bl
     }
     std::uniform_int_distribution<std::uint64_t> dist;
     std::vector<Fat> pool(n);
-    for (Fat& item : pool) {
+    for (Fat &item : pool) {
         item.key = dist(rng);
     }
     return one_case<Fat>(
         "fat", n, memory_bytes, block_bytes, [&](std::size_t i) { return pool[i]; },
-        [](const Fat& item) { return item.key; });
-}
-
-void usage() {
-    std::cout
-        << "extern_mergesort [--n EXP] [--elem 4|64] [--M BYTES] [--B BYTES]\n"
-        << "  ohne Argumente: Messreihe n = 2^12, 2^16, 2^20\n"
-        << "  --n ist der Exponent, z.B. --n 20 für 2^20 Elemente\n";
-}
-
-int main(int argc, char** argv) {
-    try {
-        if (!self_test()) {
-            std::cerr << "Selbsttest fehlgeschlagen\n";
-            return 1;
-        }
-        if (argc == 1) {
-            std::cout << "Daten im RAM. M und B in Bytes, nicht die Hardware-Cache-Grösse.\n";
-            return run_matrix() ? 0 : 1;
-        }
-
-        int exponent = 16;
-        int elem = 4;
-        std::size_t memory_bytes = 0;
-        std::size_t block_bytes = 0;
-        bool got_m = false;
-        bool got_b = false;
-        for (int i = 1; i < argc; ++i) {
-            const std::string arg = argv[i];
-            auto need = [&](const char* name) -> std::string {
-                if (i + 1 >= argc) {
-                    throw std::invalid_argument(std::string(name) + " braucht einen Wert");
-                }
-                return argv[++i];
-            };
-            if (arg == "--help" || arg == "-h") {
-                usage();
-                return 0;
-            } else if (arg == "--n") {
-                exponent = std::stoi(need("--n"));
-            } else if (arg == "--elem") {
-                elem = std::stoi(need("--elem"));
-            } else if (arg == "--M") {
-                memory_bytes = static_cast<std::size_t>(std::stoull(need("--M")));
-                got_m = true;
-            } else if (arg == "--B") {
-                block_bytes = static_cast<std::size_t>(std::stoull(need("--B")));
-                got_b = true;
-            } else {
-                usage();
-                throw std::invalid_argument("unbekanntes Argument: " + arg);
-            }
-        }
-        if (!got_m || !got_b) {
-            usage();
-            throw std::invalid_argument("--M und --B sind im Einzelmodus nötig");
-        }
-        std::cout << "Daten im RAM. M und B in Bytes, nicht die Hardware-Cache-Grösse.\n";
-        return run_single(exponent, elem, memory_bytes, block_bytes) ? 0 : 1;
-    } catch (const std::exception& error) {
-        std::cerr << error.what() << '\n';
-        return 1;
-    }
+        [](const Fat &item) { return item.key; });
 }
