@@ -22,10 +22,7 @@
 #include <queue>
 #include <random>
 #include <stdexcept>
-#include <string>
 
-// k = M / (2B) Läufe gleichzeitig, jeder mit einem Block der Grösse B.
-// Die Runs der ersten Stufe sind höchstens M/2 Bytes lang.
 template <class T, class KeyOf>
 void external_mergesort(std::vector<T> &data, std::size_t memory_bytes, std::size_t block_bytes, KeyOf key_of,
                         Stats &stats) {
@@ -172,12 +169,6 @@ void merge_runs(const std::vector<T> &source, std::vector<T> &target, const Run 
     flush();
 }
 
-struct Fat {
-    std::uint64_t key = 0;
-    char pad[56]{};
-};
-static_assert(sizeof(Fat) == 64, "Fat-Element soll 64 Byte belegen");
-
 template <class T, class Gen, class KeyOf>
 bool one_case(const char *kind, std::size_t n, std::size_t memory_bytes, std::size_t block_bytes, Gen generate,
               KeyOf key_of) {
@@ -263,12 +254,6 @@ void print_header() {
               << "M" << std::setw(10) << "B" << std::setw(12) << "Sekunden" << std::setw(16) << "Sek/Schlüssel"
               << std::setw(14) << "I/Os" << "Prüfung" << '\n';
 }
-
-struct Pair {
-    std::size_t memory_bytes;
-    std::size_t block_bytes;
-    const char *label;
-};
 
 bool run_matrix() {
     // Klein, in der Grösse eines L1/L2, und deutlich darüber.
