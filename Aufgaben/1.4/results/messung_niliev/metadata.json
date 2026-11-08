@@ -1,0 +1,116 @@
+{
+  "hardware": {
+    "os": "Windows-11-10.0.26300-SP0",
+    "architecture": "AMD64",
+    "logical_cpus": 8,
+    "ram_bytes": 34250878976,
+    "cpu_and_caches": "cpu: AMD Ryzen 3 3300X 4-Core Processor             \ncores: 4\ncache: L1 - Cache 256 KiB\ncache: L2 - Cache 2048 KiB\ncache: L3 - Cache 16384 KiB",
+    "caches": [
+      {
+        "level": "1",
+        "type": "Data",
+        "size": "32 KiB"
+      },
+      {
+        "level": "2",
+        "type": "Unified",
+        "size": "512 KiB"
+      },
+      {
+        "level": "3",
+        "type": "Unified",
+        "size": "16 MiB"
+      }
+    ]
+  },
+  "compiler_version": "c++ (x86_64-posix-seh-rev0, Built by MinGW-W64 project) 8.1.0\nCopyright (C) 2018 Free Software Foundation, Inc.\nThis is free software; see the source for copying conditions.  There is NO\nwarranty; not even for MERCHANTABILITY or FITNESS FOR A PARTICULAR PURPOSE.",
+  "build_command": [
+    "c++",
+    "-std=c++17",
+    "-O3",
+    "-Wall",
+    "-Wextra",
+    "-Wpedantic",
+    "F:\\Uni Zeug\\Algorithm Engineering\\commando\\Aufgaben\\1.4\\main.cpp",
+    "F:\\Uni Zeug\\Algorithm Engineering\\commando\\Aufgaben\\1.4\\extern_mergesort.cpp",
+    "-o",
+    "F:\\Uni Zeug\\Algorithm Engineering\\commando\\Aufgaben\\1.4\\results\\messung_niliev\\prog"
+  ],
+  "exponents": [
+    12,
+    13,
+    14,
+    15,
+    16,
+    17,
+    18,
+    19,
+    20,
+    21,
+    22,
+    23,
+    24,
+    25
+  ],
+  "element_bytes": [
+    4,
+    64
+  ],
+  "M_B_pairs": [
+    [
+      16384,
+      4096
+    ],
+    [
+      65536,
+      4096
+    ],
+    [
+      262144,
+      64
+    ],
+    [
+      262144,
+      256
+    ],
+    [
+      262144,
+      1024
+    ],
+    [
+      262144,
+      4096
+    ],
+    [
+      262144,
+      16384
+    ],
+    [
+      262144,
+      65536
+    ],
+    [
+      1048576,
+      4096
+    ],
+    [
+      4194304,
+      4096
+    ],
+    [
+      16777216,
+      4096
+    ],
+    [
+      67108864,
+      4096
+    ]
+  ],
+  "repeats": 5,
+  "warmups": 1,
+  "seed": 1729,
+  "memory_budget_bytes": 8562719744,
+  "completed_cases": 336,
+  "skipped_cases": 0,
+  "status": "complete"
+}
