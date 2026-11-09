@@ -1,5 +1,4 @@
-#ifndef ARGUMENT_VALIDATOR_HPP
-#define ARGUMENT_VALIDATOR_HPP
+#pragma once
 
 #include <ostream>
 #include <string>
@@ -82,5 +81,3 @@ class ArgumentValidator {
             << "      Evaluate a given solution.\n";
     }
 };
-
-#endif

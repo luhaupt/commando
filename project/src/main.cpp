@@ -1,5 +1,6 @@
 #include "argument_validator.hpp"
 #include "commando.hpp"
+#include "instance.hpp"
 
 #include <chrono>
 #include <iomanip>
@@ -20,7 +21,7 @@ int main(int argc, char *argv[]) {
     switch (args.mode) {
     // EVALUATE SOLUTION
     case Mode::Evaluate: {
-        if (!read_instance(args.inputFile, instance, true))
+        if (!Instance::read(args.inputFile, instance, true))
             return 1;
 
         const int score = evaluate(instance);
@@ -34,7 +35,7 @@ int main(int argc, char *argv[]) {
 
     // SOLVE
     case Mode::Solve: {
-        if (!read_instance(args.inputFile, instance))
+        if (!Instance::read(args.inputFile, instance))
             return 1;
 
         const auto start = std::chrono::steady_clock::now();
@@ -42,7 +43,7 @@ int main(int argc, char *argv[]) {
         const auto end = std::chrono::steady_clock::now();
         const double seconds = std::chrono::duration<double>(end - start).count();
 
-        if (!write_solution(args.outputFile, instance))
+        if (!Instance::write_solution(args.outputFile, instance))
             return 1;
 
         std::cout << score << '\t' << std::fixed << std::setprecision(9) << seconds << '\n';
