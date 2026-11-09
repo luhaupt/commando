@@ -125,8 +125,14 @@ def plot_run(run, name, title, xkey, groupkey, metric, fixed, show_caches=False)
                          for pair in metadata.get("M_B_pairs", [])
                          if pair[1 if xkey == "M_bytes" else 0] == next(iter(fixed.values()))})
             xs = xs or sorted({row[xkey] for row in rows})
+        internal_m = metadata.get("internal_M_bytes")
         for index, group in enumerate(groups):
-            label = f"n = {n_label(group)}" if groupkey == "n" else f"M = {byte_label(group)}"
+            if groupkey == "n":
+                label = f"n = {n_label(group)}"
+            elif internal_m is not None and group == internal_m:
+                label = f"intern (M = {byte_label(group)})"
+            else:
+                label = f"M = {byte_label(group)}"
             style = sorted({row["M_bytes"] for row in all_rows}).index(group) if groupkey == "M_bytes" else index
             draw_series(ax, [row for row in rows if row[groupkey] == group],
                         xs, xkey, metric, label, style)

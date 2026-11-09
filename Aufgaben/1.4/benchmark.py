@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Externen MergeSort kompilieren und auf macOS/Linux messen (Python 3.9+)."""
+"""Externen MergeSort kompilieren und auf macOS, Linux und Windows messen (Python 3.9+)."""
 
 import argparse
 import csv
@@ -20,6 +20,10 @@ EXPONENTS = range(12, 26)
 ELEMENTS = [4, 64]
 M_VALUES = [k * 1024 for k in [16, 64, 256, 1024, 4096, 16384, 65536]]
 B_VALUES = [64, 256, 1024, 4096, 16384, 65536]
+# Ein Anfangslauf fasst hoechstens M/2 Bytes. Die groesste Instanz ist
+# n = 2^25 mit 64-Byte-Elementen, also 2 GiB. M = 4 GiB legt jede Instanz
+# in genau einen Lauf, ohne Mischstufe: der interne Vergleich.
+INTERNAL_M = 2 * (1 << (EXPONENTS.stop - 1)) * max(ELEMENTS)
 REPEATS = 5
 WARMUPS = 1
 SEED = 1729
@@ -61,7 +65,64 @@ def hardware():
             except OSError:
                 continue
         info["caches"] = caches
+    elif sys.platform == "win32":
+        info.update(windows_details())
     return info
+
+
+def windows_details():
+    """RAM ueber die Windows-API. Caches zaehlen fuer einen Thread: L1 und L2 pro Kern, L3 gemeinsam."""
+    import ctypes
+
+    class MemoryStatus(ctypes.Structure):
+        _fields_ = [
+            ("dwLength", ctypes.c_ulong),
+            ("dwMemoryLoad", ctypes.c_ulong),
+            ("ullTotalPhys", ctypes.c_ulonglong),
+            ("ullAvailPhys", ctypes.c_ulonglong),
+            ("ullTotalPageFile", ctypes.c_ulonglong),
+            ("ullAvailPageFile", ctypes.c_ulonglong),
+            ("ullTotalVirtual", ctypes.c_ulonglong),
+            ("ullAvailVirtual", ctypes.c_ulonglong),
+            ("ullAvailExtendedVirtual", ctypes.c_ulonglong),
+        ]
+
+    status = MemoryStatus()
+    status.dwLength = ctypes.sizeof(status)
+    ram_bytes = 0
+    if ctypes.windll.kernel32.GlobalMemoryStatusEx(ctypes.byref(status)):
+        ram_bytes = int(status.ullTotalPhys)
+    text = capture([
+        "powershell", "-NoProfile", "-Command",
+        "$cpu = Get-CimInstance Win32_Processor; "
+        "'cpu: ' + ($cpu.Name -join ' | '); "
+        "'cores: ' + (($cpu | Measure-Object NumberOfCores -Sum).Sum); "
+        "Get-CimInstance Win32_CacheMemory | ForEach-Object { 'cache: ' + $_.Purpose + ' ' + $_.InstalledSize + ' KiB' }",
+    ])
+    cores = 1
+    totals = {}
+    for line in text.splitlines():
+        if line.startswith("cores:"):
+            cores = max(1, int(line.split(":", 1)[1].strip() or "1"))
+        elif line.startswith("cache:"):
+            level = line.split()[1]
+            totals[level] = totals.get(level, 0) + int(line.split()[-2])
+    caches = []
+    per_core = {"L1": cores * 2, "L2": cores, "L3": 1}
+    kinds = {"L1": ("1", "Data"), "L2": ("2", "Unified"), "L3": ("3", "Unified")}
+    for level, (number, kind) in kinds.items():
+        total_kib = totals.get(level)
+        if not total_kib:
+            continue
+        size = total_kib * 1024 // per_core[level]
+        if size % (1024 ** 2) == 0:
+            label = f"{size // (1024 ** 2)} MiB"
+        elif size % 1024 == 0:
+            label = f"{size // 1024} KiB"
+        else:
+            label = f"{size} B"
+        caches.append({"level": number, "type": kind, "size": label})
+    return {"ram_bytes": ram_bytes, "cpu_and_caches": text, "caches": caches}
 
 
 def main():
@@ -79,7 +140,9 @@ def main():
 
     # M variieren bei B = 4096; B variieren bei M = 256 KiB.
     # Das Set entfernt die gemeinsame Kombination der beiden Reihen.
-    pairs = sorted({(m, 4096) for m in M_VALUES} | {(256 * 1024, b) for b in B_VALUES})
+    # Zusaetzlich der interne Mergesort: M = 4 GiB, B = 4096.
+    pairs = sorted({(m, 4096) for m in M_VALUES} | {(256 * 1024, b) for b in B_VALUES}
+                   | {(INTERNAL_M, 4096)})
     cases = [(e, elem, m, b) for e in EXPONENTS for elem in ELEMENTS for m, b in pairs]
     host = hardware()
     ram_bytes = host.get("ram_bytes") or 2 * 1024 * MIB
@@ -91,7 +154,8 @@ def main():
     metadata = {
         "hardware": host, "compiler_version": capture([compiler, "--version"]),
         "build_command": build, "exponents": list(EXPONENTS), "element_bytes": ELEMENTS,
-        "M_B_pairs": pairs, "repeats": REPEATS, "warmups": WARMUPS, "seed": SEED,
+        "M_B_pairs": pairs, "internal_M_bytes": INTERNAL_M,
+        "repeats": REPEATS, "warmups": WARMUPS, "seed": SEED,
         "memory_budget_bytes": budget, "completed_cases": 0, "skipped_cases": 0,
         "status": "running",
     }
@@ -119,7 +183,11 @@ def main():
                 print(f"[{index}/{len(cases)}] n=2^{exponent}, Element={elem} B, "
                       f"M={memory}, B={block}", flush=True)
                 # Eingabe, Hilfsarray und Reserve fuer Puffer und Verwaltungsdaten.
-                if 3 * n * elem + memory > budget:
+                # Passt die Folge in einen Lauf, werden keine M-Puffer angelegt.
+                # M zaehlt dann nicht, sonst entfaellt der interne Vergleich
+                # bei den grossen Instanzen, obwohl nur die zwei Arrays liegen.
+                reserve = 0 if memory // 2 >= n * elem else memory
+                if 3 * n * elem + reserve > budget:
                     skipped_writer.writerow([n, elem, memory, block, "Speicherbudget ueberschritten"])
                     skipped.flush()
                     metadata["skipped_cases"] += 1
