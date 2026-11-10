@@ -4,19 +4,20 @@
 #include <iostream>
 #include <string>
 
-namespace {
-constexpr const char *PATH_PREFIX = "project/instances/";
-}
-
 bool Instance::read(const std::string &path, Instance &instance, bool read_solution) {
-    std::ifstream input(std::string(PATH_PREFIX) + path);
-    std::cout << std::string(PATH_PREFIX) + path << std::endl;
+    // Zuerst den angegebenen Pfad versuchen, danach den Instanzenordner.
+    std::ifstream input(path);
+    if (!input) {
+        input.clear();
+        input.open("project/instances/" + path);
+    }
 
     if (!input) {
         std::cerr << "ERROR: Could not open input file.\n";
         return false;
     }
 
+    // Alte Daten entfernen.
     instance = Instance{};
 
     if (!std::getline(input, instance.description)) {
@@ -24,6 +25,7 @@ bool Instance::read(const std::string &path, Instance &instance, bool read_solut
         return false;
     }
 
+    // Knotenzahl, Kantenzahl und Budget einlesen.
     if (!(input >> instance.n >> instance.m >> instance.k) || instance.n < 1 || instance.m < 0 ||
         instance.k < 1) {
         std::cerr << "ERROR: Invalid values for n, m or k.\n";
@@ -34,6 +36,7 @@ bool Instance::read(const std::string &path, Instance &instance, bool read_solut
     instance.adjacency.resize(instance.n);
     instance.solution.assign(instance.n, 0);
 
+    // Für jeden Knoten eine Reichweite einlesen.
     for (int i = 0; i < instance.n; i++) {
         if (!(input >> instance.r[i]) || instance.r[i] < 1) {
             std::cerr << "ERROR: Missing or invalid radius value.\n";
@@ -41,6 +44,7 @@ bool Instance::read(const std::string &path, Instance &instance, bool read_solut
         }
     }
 
+    // Jede Kante verbindet zwei Knoten.
     for (int i = 0; i < instance.m; i++) {
         int u, v;
 
@@ -49,15 +53,17 @@ bool Instance::read(const std::string &path, Instance &instance, bool read_solut
             return false;
         }
 
-        // Convert 1-based file indices to 0-based internal indices.
+        // In der Datei beginnt die Nummerierung bei 1, im Code bei 0.
         --u;
         --v;
 
         instance.edges.push_back({u, v});
+        // Der Graph ist ungerichtet, deshalb beide Richtungen speichern.
         instance.adjacency[u].push_back(v);
         instance.adjacency[v].push_back(u);
     }
 
+    // Nur bei -eval die zusätzliche Lösungszeile lesen.
     if (read_solution) {
         for (int v = 0; v < instance.n; v++) {
             if (!(input >> instance.solution[v]) ||
@@ -67,6 +73,7 @@ bool Instance::read(const std::string &path, Instance &instance, bool read_solut
             }
         }
 
+        // Nach der Lösung darf nichts mehr stehen.
         std::string extra;
         if (input >> extra) {
             std::cerr << "ERROR: Unexpected data after the solution.\n";
@@ -78,6 +85,7 @@ bool Instance::read(const std::string &path, Instance &instance, bool read_solut
 }
 
 bool Instance::write_solution(const std::string &path, const Instance &instance) {
+    // Vor dem Schreiben prüfen, ob die Daten passen.
     if (instance.n < 1 || instance.m < 0 || instance.k < 1 ||
         instance.r.size() != static_cast<std::size_t>(instance.n) ||
         instance.edges.size() != static_cast<std::size_t>(instance.m) ||
@@ -115,6 +123,7 @@ bool Instance::write_solution(const std::string &path, const Instance &instance)
         return false;
     }
 
+    // Die Instanz im gleichen Format wieder ausgeben.
     output << instance.description << '\n';
     output << instance.n << ' ' << instance.m << ' ' << instance.k << '\n';
 
@@ -127,9 +136,11 @@ bool Instance::write_solution(const std::string &path, const Instance &instance)
     output << '\n';
 
     for (const auto &edge : instance.edges) {
+        // Für die Datei wieder ab 1 nummerieren.
         output << edge.first + 1 << ' ' << edge.second + 1 << '\n';
     }
 
+    // Die Lösung als letzte Zeile anhängen.
     for (int v = 0; v < instance.n; v++) {
         if (v > 0) {
             output << ' ';

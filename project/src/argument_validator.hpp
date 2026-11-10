@@ -22,12 +22,14 @@ class ArgumentValidator {
     inline static Result validate(int argc, char *argv[]) {
         Result result;
 
+        // Kein Parameter: Hilfe anzeigen.
         if (argc == 1) {
             result.valid = true;
             result.arguments.mode = Mode::Help;
             return result;
         }
 
+        // -in und -out dürfen in beiden Reihenfolgen stehen.
         if (argc == 5) {
             const std::string arg1 = argv[1];
             const std::string arg3 = argv[3];
@@ -54,6 +56,7 @@ class ArgumentValidator {
             }
         }
 
+        // -eval braucht nur den Pfad zur Lösungsdatei.
         if (argc == 3 && std::string(argv[1]) == "-eval") {
             if (std::string(argv[2]).empty()) {
                 result.error = "Input file path must not be empty.";
