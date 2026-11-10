@@ -3,3 +3,5 @@
 **/*.[d|o]
 **/prog
 commando
+.venv/
+__pycache__/

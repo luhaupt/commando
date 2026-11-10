@@ -256,7 +256,7 @@ def parse_args():
 
     def common(command):
         command.add_argument("-k", type=int, default=None, help="Budget |W| <= k")
-        command.add_argument("-o", "--output", type=Path, help="Zieldatei, sonst instances/n*_k*_s*.txt")
+        command.add_argument("-o", "--output", type=Path, help="Zieldatei, sonst passend unter project/instances")
         command.add_argument("--seed", type=int, default=1)
         command.add_argument("--ranges", choices=("mixed", "small"), default="mixed")
         command.add_argument("--rmax", type=int, default=10)
@@ -310,7 +310,9 @@ def main():
     if not nx.is_connected(graph):
         sys.exit("Der erzeugte Graph ist nicht zusammenhängend. Bitte Parameter ändern.")
 
-    path = args.output or (ROOT / "instances" / f"n{n}_k{args.k}_s{args.seed}.txt")
+    folders = {'geometric': 'typ1', 'clusters': 'typ2', 'grid': 'typ3'}
+    folder = folders.get(args.kind, '')
+    path = args.output or (ROOT / 'project/instances' / folder / f"n{n}_k{args.k}_s{args.seed}.txt")
     m = write_instance(path, title, args.k, graph, ranges)
     print(f"Datei:  {path}")
     print(f"Graph:  {n} Knoten, {m} Kanten, k={args.k}")

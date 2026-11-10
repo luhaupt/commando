@@ -12,6 +12,14 @@ bool Instance::read(const std::string &path, Instance &instance, bool read_solut
         input.open("project/instances/" + path);
     }
 
+    // Ein einfacher Dateiname wird auch in den Typordnern gesucht.
+    for (const char *folder : {"typ1", "typ2", "typ3", "typ4"}) {
+        if (input)
+            break;
+        input.clear();
+        input.open("project/instances/" + std::string(folder) + "/" + path);
+    }
+
     if (!input) {
         std::cerr << "ERROR: Could not open input file.\n";
         return false;
