@@ -7,6 +7,36 @@
 #include <queue>
 #include <random>
 #include <stdexcept>
+#include <string>
+
+template <class T, class KeyOf>
+void internal_mergesort(std::vector<T> &data, KeyOf key_of, Stats &stats) {
+    const std::size_t n = data.size();
+    if (n <= 1) return;
+    // Allocate inside the timed sort, just as in external_mergesort.
+    std::vector<T> other(n);
+    bool source_is_other = false;
+    auto by_key = [&](const T &left, const T &right) { return key_of(left) < key_of(right); };
+    for (std::size_t width = 1; width < n;) {
+        const auto &source = source_is_other ? other : data;
+        auto &target = source_is_other ? data : other;
+        for (std::size_t begin = 0; begin < n;) {
+            const std::size_t middle = begin + std::min(width, n - begin);
+            const std::size_t end = middle + std::min(width, n - middle);
+            std::merge(source.begin() + static_cast<std::ptrdiff_t>(begin),
+                       source.begin() + static_cast<std::ptrdiff_t>(middle),
+                       source.begin() + static_cast<std::ptrdiff_t>(middle),
+                       source.begin() + static_cast<std::ptrdiff_t>(end),
+                       target.begin() + static_cast<std::ptrdiff_t>(begin), by_key);
+            begin = end;
+        }
+        source_is_other = !source_is_other;
+        ++stats.levels;
+        if (width >= n - width) break;
+        width *= 2;
+    }
+    if (source_is_other) data.swap(other);
+}
 
 template <class T, class KeyOf>
 void external_mergesort(std::vector<T> &data, std::size_t memory_bytes, std::size_t block_bytes,
@@ -166,7 +196,12 @@ bool one_case(const char *kind, std::size_t n, std::size_t memory_bytes, std::si
 
     Stats stats;
     const auto started = std::chrono::steady_clock::now();
-    external_mergesort(data, memory_bytes, block_bytes, key_of, stats);
+    const bool internal = measurement.algorithm == Algorithm::Internal;
+    if (internal) {
+        internal_mergesort(data, key_of, stats);
+    } else {
+        external_mergesort(data, memory_bytes, block_bytes, key_of, stats);
+    }
     const auto stopped = std::chrono::steady_clock::now();
     const double seconds = std::chrono::duration<double>(stopped - started).count();
 
@@ -195,26 +230,54 @@ bool one_case(const char *kind, std::size_t n, std::size_t memory_bytes, std::si
         return ok;
     }
     if (measurement.csv) {
-        std::cout << kind << ',' << n << ',' << sizeof(T) << ',' << n * sizeof(T) << ','
+        std::cout << (internal ? "internal" : "external") << ','
+                  << kind << ',' << n << ',' << sizeof(T) << ',' << n * sizeof(T) << ','
                   << memory_bytes << ',' << block_bytes << ','
-                  << memory_bytes / (2 * block_bytes) << ',' << measurement.repetition << ','
+                  << (internal ? 0 : memory_bytes / (2 * block_bytes)) << ',' << measurement.repetition << ','
                   << measurement.seed << ',' << std::setprecision(17) << seconds << ','
-                  << (n == 0 ? 0.0 : seconds / static_cast<double>(n)) << ','
-                  << stats.reads << ',' << stats.writes << ',' << stats.levels << ','
-                  << (ok ? 1 : 0) << '\n';
+                  << (n == 0 ? 0.0 : seconds / static_cast<double>(n)) << ',';
+        // No simulated block transfers are counted for the internal algorithm.
+        if (internal) std::cout << ",,";
+        else std::cout << stats.reads << ',' << stats.writes << ',';
+        std::cout << stats.levels << ',' << (ok ? 1 : 0) << '\n';
         return ok;
     }
-    std::cout << std::left << std::setw(8) << kind << std::setw(12) << n << std::setw(8)
+    std::cout << std::left << std::setw(10) << (internal ? "internal" : "external")
+              << std::setw(8) << kind << std::setw(12) << n << std::setw(8)
               << sizeof(T) << std::setw(12) << memory_bytes << std::setw(10) << block_bytes
               << std::setw(12) << std::fixed << std::setprecision(4) << seconds << std::setw(16)
               << std::scientific << std::setprecision(3)
               << (n == 0 ? 0.0 : seconds / static_cast<double>(n)) << std::defaultfloat
-              << std::setw(14) << stats.ios() << std::setw(8) << measurement.repetition
+              << std::setw(14) << (internal ? "n/a" : std::to_string(stats.ios()))
+              << std::setw(8) << measurement.repetition
               << (ok ? "ok" : "FEHLER") << '\n';
     return ok;
 }
 
 bool self_test() {
+    // Both record sizes, odd lengths, duplicates and alternating-array parity.
+    for (std::size_t n : {0u, 1u, 2u, 3u, 11u, 64u, 100u}) {
+        std::vector<int> values(n);
+        std::vector<Fat> fat(n);
+        for (std::size_t i = 0; i < n; ++i) {
+            values[i] = static_cast<int>((n - i) % 7);
+            fat[i].key = static_cast<std::uint64_t>(values[i]);
+            fat[i].pad[0] = static_cast<char>(i);
+        }
+        auto expected = values;
+        auto expected_fat = fat;
+        std::sort(expected.begin(), expected.end());
+        auto by_key = [](const Fat &a, const Fat &b) { return a.key < b.key; };
+        std::stable_sort(expected_fat.begin(), expected_fat.end(), by_key);
+        Stats stats, fat_stats;
+        internal_mergesort(values, [](int v) { return v; }, stats);
+        internal_mergesort(fat, [](const Fat &v) { return v.key; }, fat_stats);
+        if (values != expected) return false;
+        for (std::size_t i = 0; i < n; ++i) {
+            if (fat[i].key != expected_fat[i].key || fat[i].pad[0] != expected_fat[i].pad[0])
+                return false;
+        }
+    }
     {
         std::vector<int> values{3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5};
         Stats stats;
@@ -244,11 +307,12 @@ bool self_test() {
 
 void print_header(bool csv) {
     if (csv) {
-        std::cout << "type,n,element_bytes,data_bytes,M_bytes,B_bytes,ways,repetition,seed,"
+        std::cout << "algorithm,type,n,element_bytes,data_bytes,M_bytes,B_bytes,ways,repetition,seed,"
                      "seconds,seconds_per_key,reads,writes,merge_levels,ok\n";
         return;
     }
-    std::cout << std::left << std::setw(8) << "typ" << std::setw(12) << "n" << std::setw(8)
+    std::cout << std::left << std::setw(10) << "algorithm" << std::setw(8) << "typ"
+              << std::setw(12) << "n" << std::setw(8)
               << "Byte" << std::setw(12) << "M" << std::setw(10) << "B" << std::setw(12)
               << "Sekunden" << std::setw(16) << "Sek/Schlüssel" << std::setw(14) << "I/Os"
               << std::setw(8) << "Lauf" << "Prüfung" << '\n';
@@ -286,6 +350,10 @@ bool run_single(int exponent, int elem, std::size_t memory_bytes, std::size_t bl
         throw std::invalid_argument("--repeat muss mindestens 1 sein");
     }
     static_assert(sizeof(int) == 4, "Die Messreihe benoetigt 4-Byte-int");
+    if (options.algorithm == Algorithm::Internal) {
+        memory_bytes = 0;
+        block_bytes = 0;
+    }
     const std::size_t n = std::size_t{1} << exponent;
     if (header) {
         print_header(options.csv);
@@ -294,7 +362,7 @@ bool run_single(int exponent, int elem, std::size_t memory_bytes, std::size_t bl
     // mt19937 output and the mapping below are reproducible across standard libraries.
     auto run = [&](bool report, unsigned repetition) {
         std::mt19937 rng(options.seed);
-        const Measurement measurement{options.csv, report, repetition, options.seed};
+        const Measurement measurement{options.csv, report, repetition, options.seed, options.algorithm};
         if (elem == 4) {
             return one_case<int>(
                 "int", n, memory_bytes, block_bytes,

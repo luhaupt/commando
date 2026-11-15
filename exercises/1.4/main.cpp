@@ -8,6 +8,8 @@ void usage() {
     std::cout << "extern_mergesort [--n EXP] [--elem 4|64] [--M BYTES] [--B BYTES]\n"
               << "  ohne Argumente: Messreihe n = 2^12, 2^16, 2^20\n"
               << "  --n ist der Exponent, z.B. --n 20 für 2^20 Elemente\n"
+              << "  --algorithm external|internal (Standard: external)\n"
+              << "  internal: klassischer Zweiwege-Mergesort, ohne --M und --B\n"
               << "  --repeat R   gemessene Wiederholungen (Standard: 1)\n"
               << "  --warmup W   ungemessene Aufwaermlaeufe (Standard: 0)\n"
               << "  --seed S     Zufallsseed (Standard: 1)\n"
@@ -56,6 +58,11 @@ int main(int argc, char **argv) {
             if (arg == "--help" || arg == "-h") {
                 usage();
                 return 0;
+            } else if (arg == "--algorithm") {
+                const auto value = need("--algorithm");
+                if (value == "external") options.algorithm = Algorithm::External;
+                else if (value == "internal") options.algorithm = Algorithm::Internal;
+                else throw std::invalid_argument("--algorithm ist external oder internal");
             } else if (arg == "--n") {
                 exponent = static_cast<int>(number(need("--n"), 28, "--n"));
             } else if (arg == "--elem") {
@@ -82,7 +89,7 @@ int main(int argc, char **argv) {
                 throw std::invalid_argument("unbekanntes Argument: " + arg);
             }
         }
-        if (!got_m || !got_b) {
+        if (options.algorithm == Algorithm::External && (!got_m || !got_b)) {
             usage();
             throw std::invalid_argument("--M und --B sind im Einzelmodus nötig");
         }

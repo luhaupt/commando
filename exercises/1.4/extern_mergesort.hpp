@@ -18,11 +18,14 @@
 #include <type_traits>
 #include <vector>
 
+enum class Algorithm { External, Internal };
+
 struct BenchmarkOptions {
     unsigned repeats = 1;
     unsigned warmups = 0;
     std::uint32_t seed = 1;
     bool csv = false;
+    Algorithm algorithm = Algorithm::External;
 };
 
 struct Measurement {
@@ -30,6 +33,7 @@ struct Measurement {
     bool report = true;
     unsigned repetition = 1;
     std::uint32_t seed = 1;
+    Algorithm algorithm = Algorithm::External;
 };
 
 struct Stats {
@@ -81,6 +85,10 @@ template <class Key> struct Head {
 template <class T, class KeyOf>
 void external_mergesort(std::vector<T> &data, std::size_t memory_bytes, std::size_t block_bytes,
                         KeyOf key_of, Stats &stats);
+
+// Classical bottom-up two-way mergesort, independent of M and B.
+template <class T, class KeyOf>
+void internal_mergesort(std::vector<T> &data, KeyOf key_of, Stats &stats);
 
 template <class T, class KeyOf>
 void merge_runs(const std::vector<T> &source, std::vector<T> &target, const Run *runs,
