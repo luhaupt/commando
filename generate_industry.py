@@ -1,8 +1,9 @@
 #!/usr/bin/env python3
-"""Typ4 erzeugen: Industrieanlagen mit Roboterstationen."""
+"""Industrieanlagen mit Roboterstationen und skalierbare Hallenmodelle erzeugen."""
 
 import argparse
 import csv
+import math
 import random
 from itertools import combinations
 from pathlib import Path
@@ -11,7 +12,7 @@ import networkx as nx
 
 
 ROOT = Path(__file__).resolve().parent
-OUTPUT = ROOT / 'project/instances/typ4'
+OUTPUT = ROOT / 'project/instances/industriehallen'
 # Knoten, Hallenzeilen, Hallenspalten, Raumzeilen, Raumspalten, Zusatzwege, Budgets, Seed.
 CONFIGS = [(60, 2, 3, 3, 3, 1, (3, 5), 55),
            (150, 2, 4, 4, 4, 2, (5, 8), 44),
@@ -74,6 +75,96 @@ def make_factory(config):
     # Unterschiedliche Stationsausstattung wird durch Reichweiten 1 bis 3 modelliert.
     ranges = {v: rng.choices([1, 2, 3], weights=[35, 45, 20])[0] for v in graph}
     return graph, positions, ranges, areas
+
+
+def make_factory_extended(n, seed, *, corridor_allowance=4, room_shape=None,
+                          opening_probability=None, extra_link_fraction=None, wide_ranges=False):
+    """Skalierbare Hallenanlage mit exakt n Kontrollpunkten und mehreren Gangrouten.
+
+    Anders als im kleinen ursprünglichen Generator wird der Graph direkt aufgebaut,
+    statt beim Hinzufügen jeder Halle den bisherigen Gesamtgraphen zu kopieren.
+    """
+    if n < 24:
+        raise ValueError("Die erweiterte Hallenanlage benötigt mindestens 24 Knoten")
+    rng = random.Random(seed)
+    rows, cols = room_shape or ((3, 3) if n < 200 else (4, 5) if n <= 1000 else (5, 6))
+    size = rows * cols
+    hall_count = max(2, n // (size + corridor_allowance))
+    if hall_count * size > n:
+        raise ValueError("Die Hallen sind für die angegebene Knotenzahl zu groß")
+    hall_cols = math.ceil(math.sqrt(hall_count))
+    hall_rows = math.ceil(hall_count / hall_cols)
+    graph = nx.Graph()
+    positions, areas, ports = {}, {}, {}
+    # Unterschiedliche Seeds variieren sowohl Wände als auch Ausweichverbindungen.
+    sampled_opening = rng.uniform(0.35, 0.75)
+    sampled_extra = rng.uniform(0.15, 0.55)
+    minimum_extra = 1 if extra_link_fraction is None else 0
+    opening_probability = sampled_opening if opening_probability is None else opening_probability
+    extra_link_fraction = sampled_extra if extra_link_fraction is None else extra_link_fraction
+    for hall_id in range(hall_count):
+        a, b = divmod(hall_id, hall_cols)
+        raw = nx.grid_2d_graph(rows, cols)
+        for u, v in raw.edges:
+            raw[u][v]['weight'] = rng.random()
+        hall = nx.minimum_spanning_tree(raw)
+        for u, v in raw.edges:
+            if not hall.has_edge(u, v) and rng.random() < opening_probability:
+                hall.add_edge(u, v)
+        offset = hall_id * size
+        mapping = {(y, x): offset + y * cols + x for y, x in raw}
+        graph.add_nodes_from(range(offset, offset + size))
+        graph.add_edges_from((mapping[u], mapping[v]) for u, v in hall.edges)
+        for (y, x), v in mapping.items():
+            positions[v] = (b * (cols + 6) + x, -a * (rows + 6) - y)
+            areas[v] = f'Halle {hall_id + 1}'
+        ports[hall_id] = {'L': mapping[rows // 2, 0], 'R': mapping[rows // 2, cols - 1],
+                          'U': mapping[0, cols // 2], 'D': mapping[rows - 1, cols // 2]}
+
+    layout = nx.Graph()
+    layout.add_nodes_from(range(hall_count))
+    for hall_id in range(hall_count):
+        if hall_id % hall_cols:
+            layout.add_edge(hall_id - 1, hall_id, weight=rng.random())
+        if hall_id >= hall_cols:
+            layout.add_edge(hall_id - hall_cols, hall_id, weight=rng.random())
+    tree = nx.minimum_spanning_tree(layout)
+    links = sorted(tuple(sorted(edge)) for edge in tree.edges)
+    unused = sorted(tuple(sorted(edge)) for edge in layout.edges if not tree.has_edge(*edge))
+    rng.shuffle(unused)
+    extra = min(len(unused), max(minimum_extra, round(len(unused) * extra_link_fraction)))
+    links += unused[:extra]
+    remaining = n - len(graph)
+    corridor_nodes = []
+    for i, (left_hall, right_hall) in enumerate(links):
+        count = remaining // len(links) + (i < remaining % len(links))
+        horizontal = left_hall // hall_cols == right_hall // hall_cols
+        left = ports[left_hall]['R' if horizontal else 'D']
+        right = ports[right_hall]['L' if horizontal else 'U']
+        x1, y1 = positions[left]
+        x2, y2 = positions[right]
+        previous = left
+        for step in range(1, count + 1):
+            node = len(graph)
+            graph.add_edge(previous, node)
+            fraction = step / (count + 1)
+            positions[node] = (x1 + fraction * (x2 - x1), y1 + fraction * (y2 - y1))
+            areas[node] = 'Verbindungsgang'
+            corridor_nodes.append(node)
+            previous = node
+        graph.add_edge(previous, right)
+    radii, weights = ([1, 2, 3, 4, 5, 6], [25, 25, 20, 15, 10, 5]) if wide_ranges else ([1, 2, 3], [35, 45, 20])
+    ranges = [rng.choices(radii, weights=weights)[0] for _ in graph]
+    for v in corridor_nodes:
+        ranges[v] = 1
+    details = {'hall_count': hall_count, 'hall_rows': hall_rows, 'hall_cols': hall_cols,
+               'room_rows': rows, 'room_cols': cols, 'hall_nodes': hall_count * size,
+               'corridor_nodes': len(corridor_nodes), 'corridor_links': len(links),
+               'extra_corridor_links': extra, 'opening_probability': opening_probability,
+               'extra_link_fraction': extra_link_fraction, 'corridor_allowance': corridor_allowance,
+               'wide_ranges': wide_ranges}
+    assert len(graph) == n and len(positions) == n and nx.is_connected(graph)
+    return graph, positions, ranges, areas, details
 
 
 def coverage_masks(graph, ranges):

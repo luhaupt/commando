@@ -1,0 +1,49 @@
+{
+  "provider": "OpenFlights / Airline Route Mapper",
+  "commit": "a438edcb869bd882506add5abdb9ff1f4aae1ae7",
+  "documentation_url": "https://openflights.org/data.php",
+  "downloaded_on": "2026-11-26",
+  "historical_routes_as_documented": "June 2014; not current schedules",
+  "files": {
+    "airports.dat": {
+      "file": "project/data/openflights/airports.dat",
+      "sha256": "9387cdb38df5bd664da823f8ccb69fdd9b33a1888f5b7cca09c34a3cd9ff59f9",
+      "url": "https://raw.githubusercontent.com/jpatokal/openflights/a438edcb869bd882506add5abdb9ff1f4aae1ae7/data/airports.dat"
+    },
+    "routes.dat": {
+      "file": "project/data/openflights/routes.dat",
+      "sha256": "bd373706238134f619c624c606dccc74c05c2582a977c489c81de501735f2390",
+      "url": "https://raw.githubusercontent.com/jpatokal/openflights/a438edcb869bd882506add5abdb9ff1f4aae1ae7/data/routes.dat"
+    },
+    "LICENSE": {
+      "file": "project/data/openflights/LICENSE",
+      "sha256": "a221a27af5e4ef5a9cecce097c718c28f1aaf7d368cb57c994aa447c68d9defc",
+      "url": "https://raw.githubusercontent.com/jpatokal/openflights/a438edcb869bd882506add5abdb9ff1f4aae1ae7/data/LICENSE"
+    }
+  },
+  "license": "ODbL 1.0; individual contents DbCL 1.0",
+  "attribution": "Contains information from OpenFlights / Airline Route Mapper, available under ODbL.",
+  "origin": "Direct public project download; no other group's instance data",
+  "raw_graph_n": 3214,
+  "raw_graph_m": 18858,
+  "scopes": {
+    "global": {
+      "n": 3188,
+      "m": 18833
+    },
+    "usa": {
+      "n": 541,
+      "m": 2780
+    },
+    "europa_auswahl": {
+      "n": 422,
+      "m": 3914
+    }
+  },
+  "excluded_records": {
+    "missing_airport_id": 423,
+    "airport_not_in_airport_snapshot": 469,
+    "route_has_stops": 11,
+    "self_loop": 1
+  }
+}

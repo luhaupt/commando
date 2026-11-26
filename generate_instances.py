@@ -310,7 +310,7 @@ def main():
     if not nx.is_connected(graph):
         sys.exit("Der erzeugte Graph ist nicht zusammenhängend. Bitte Parameter ändern.")
 
-    folders = {'geometric': 'typ1', 'clusters': 'typ2', 'grid': 'typ3'}
+    folders = {'geometric': 'sensornetz_geometrisch', 'clusters': 'gebaeudetrakte', 'grid': 'werksgelaende_fluss'}
     folder = folders.get(args.kind, '')
     path = args.output or (ROOT / 'project/instances' / folder / f"n{n}_k{args.k}_s{args.seed}.txt")
     m = write_instance(path, title, args.k, graph, ranges)

@@ -12,8 +12,11 @@ bool Instance::read(const std::string &path, Instance &instance, bool read_solut
         input.open("project/instances/" + path);
     }
 
-    // Ein einfacher Dateiname wird auch in den Typordnern gesucht.
-    for (const char *folder : {"typ1", "typ2", "typ3", "typ4"}) {
+    // Ein einfacher Dateiname wird auch in den Instanzordnern gesucht.
+    for (const char *folder : {"sensornetz_geometrisch", "gebaeudetrakte", "werksgelaende_fluss",
+                              "industriehallen", "advanced/campus_ringnetz",
+                              "advanced/verteilnetz_hubs", "advanced/lager_labyrinth",
+                              "advanced/industriehallen", "advanced/reales_flugnetz"}) {
         if (input)
             break;
         input.clear();
