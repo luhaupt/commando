@@ -41,7 +41,7 @@ int main(int argc, char *argv[]) {
 
         // Nur die Berechnung messen, nicht das Lesen und Schreiben.
         const auto start = std::chrono::steady_clock::now();
-        const int score = solve(instance);
+        const int score = solve(instance, args.iterations, args.seed, args.timeLimit);
         const auto end = std::chrono::steady_clock::now();
         const double seconds = std::chrono::duration<double>(end - start).count();
 
