@@ -3,7 +3,7 @@
 #include <ostream>
 #include <string>
 
-enum class Mode { Help, Solve, Evaluate };
+enum class Mode { Help, Solve, SolveGenetic, Evaluate };
 
 struct Arguments {
     Mode mode = Mode::Help;
@@ -30,7 +30,10 @@ class ArgumentValidator {
         }
 
         // -in und -out dürfen in beiden Reihenfolgen stehen.
-        if (argc == 5) {
+        // Ein optionales -ga am Ende wählt den genetischen Algorithmus.
+        const bool genetic = argc == 6 && std::string(argv[5]) == "-ga";
+
+        if (argc == 5 || genetic) {
             const std::string arg1 = argv[1];
             const std::string arg3 = argv[3];
 
@@ -41,7 +44,7 @@ class ArgumentValidator {
                     return result;
                 }
 
-                result.arguments.mode = Mode::Solve;
+                result.arguments.mode = genetic ? Mode::SolveGenetic : Mode::Solve;
 
                 if (arg1 == "-in") {
                     result.arguments.inputFile = argv[2];
@@ -79,7 +82,9 @@ class ArgumentValidator {
             << "  " << programName << "\n"
             << "      Display this help message.\n\n"
             << "  " << programName << " -in <input> -out <output>\n"
-            << "      Solve the instance and write the solution.\n\n"
+            << "      Solve the instance with GRASP-ILS and write the solution.\n\n"
+            << "  " << programName << " -in <input> -out <output> -ga\n"
+            << "      Solve the instance with the genetic algorithm.\n\n"
             << "  " << programName << " -eval <input>\n"
             << "      Evaluate a given solution.\n";
     }

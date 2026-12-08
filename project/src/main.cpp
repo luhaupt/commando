@@ -1,5 +1,6 @@
 #include "argument_validator.hpp"
 #include "commando.hpp"
+#include "heuristics/genetic/GeneticSolver.hpp"
 #include "heuristics/grasp/GRASPSolver.hpp"
 #include "instance.hpp"
 
@@ -35,10 +36,11 @@ int main(int argc, char *argv[]) {
         break;
     }
 
-    // Eine neue Lösung berechnen und speichern.
-    case Mode::Solve: {
-        if (!Instance::read(args.inputFile, instance))
-            return 1;
+  // Eine neue Lösung berechnen und speichern.
+  case Mode::Solve:
+  case Mode::SolveGenetic: {
+    if (!Instance::read(args.inputFile, instance))
+      return 1;
 
         GRASPConfig config;
 
@@ -68,6 +70,7 @@ int main(int argc, char *argv[]) {
         // Set to 0 for a random seed.
         config.seed = 0;
 
+<<<<<<< HEAD
         GRASPSolver solver(instance, config);
 
         // Nur die Berechnung messen, nicht das Lesen und Schreiben.
@@ -77,10 +80,47 @@ int main(int argc, char *argv[]) {
 
         const auto end = std::chrono::steady_clock::now();
         const double seconds = std::chrono::duration<double>(end - start).count();
+=======
+    // Der genetische Algorithmus nutzt dieselbe lokale Suche und
+    // Mutation (Perturbation) wie GRASP-ILS.
+    GeneticConfig geneticConfig;
+    geneticConfig.search = config;
+    geneticConfig.populationSize = 40;
+    geneticConfig.maxGenerations = 100000;
+    geneticConfig.timeLimitSeconds = 5.0;
+    geneticConfig.initialRclSize = 5;
+    geneticConfig.minDistanceFraction = 0.02;
+    geneticConfig.maxMutations = 3;
+
+    int score = 0;
+    int cardinality = 0;
+    double seconds = 0.0;
+
+    // Nur die Berechnung messen, nicht das Lesen und Schreiben.
+    auto run = [&](auto &solver) {
+      const auto start = std::chrono::steady_clock::now();
+
+      solver.solve();
+
+      const auto end = std::chrono::steady_clock::now();
+      seconds = std::chrono::duration<double>(end - start).count();
+      score = solver.getBestValue();
+      cardinality = solver.getCardinality();
+    };
+
+    if (args.mode == Mode::SolveGenetic) {
+      GeneticSolver solver(instance, geneticConfig);
+      run(solver);
+    } else {
+      GRASPSolver solver(instance, config);
+      run(solver);
+    }
+>>>>>>> 12191f4 (Implement a genetic algorithm)
 
         if (!Instance::write_solution(args.outputFile, instance))
             return 1;
 
+<<<<<<< HEAD
         // Abdeckung und Laufzeit durch einen Tabulator trennen.
         const int score = solver.getBestValue();
         const int cardinality = solver.getCardinality();
@@ -95,6 +135,14 @@ int main(int argc, char *argv[]) {
         return 0;
     }
     }
+=======
+    // Abdeckung und Laufzeit durch einen Tabulator trennen.
+    std::cout << cardinality << std::endl;
+    std::cout << score << '\t' << std::fixed << std::setprecision(9) << seconds
+              << '\n';
+    break;
+  }
+>>>>>>> 12191f4 (Implement a genetic algorithm)
 
     return 0;
 }
