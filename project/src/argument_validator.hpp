@@ -45,6 +45,17 @@ class ArgumentValidator {
         for (int i = 1; i < argc; ++i) {
             const std::string arg = argv[i];
 
+            // Compatibility with the genetic-algorithm switch from lukas-testing.
+            if (arg == "-ga") {
+                if (algo_set) {
+                    result.error = "Use either -algo or -ga, not both.";
+                    return result;
+                }
+                algo_set = true;
+                result.arguments.options.algorithm = Algorithm::Genetic;
+                continue;
+            }
+
             if (arg != "-in" && arg != "-out" && arg != "-eval" && arg != "-algo" &&
                 arg != "-starts" && arg != "-iterations" && arg != "-seed" && arg != "-time") {
                 result.error = "Unknown option: " + arg;
@@ -91,8 +102,10 @@ class ArgumentValidator {
                     options.algorithm = Algorithm::Ils;
                 else if (value == "grasp")
                     options.algorithm = Algorithm::Grasp;
+                else if (value == "genetic")
+                    options.algorithm = Algorithm::Genetic;
                 else {
-                    result.error = "Option -algo expects grow, ils, or grasp.";
+                    result.error = "Option -algo expects grow, ils, grasp, or genetic.";
                     return result;
                 }
             } else if (arg == "-starts") {
@@ -173,7 +186,7 @@ class ArgumentValidator {
             result.error = "Grow does not take -iterations or -seed.";
             return result;
         } else if (options.algorithm != Algorithm::Grow && have_starts) {
-            result.error = "ILS and GRASP do not take -starts.";
+            result.error = "ILS, GRASP, and the genetic algorithm do not take -starts.";
             return result;
         }
 
@@ -187,7 +200,7 @@ class ArgumentValidator {
             << "  " << programName << "\n"
             << "      Display this help message.\n\n"
             << "  " << programName
-            << " -in <input> -out <output> [-algo grow|ils|grasp]\n"
+            << " -in <input> -out <output> [-algo grow|ils|grasp|genetic]\n"
             << "      [-starts N] [-iterations <number> | -time <seconds>] [-seed <number>]\n"
             << "      Solve the instance and write the solution.\n\n"
             << "      Default algorithm: grow.\n"
@@ -205,6 +218,8 @@ class ArgumentValidator {
             << "              -time alone also selects ils; together with -starts it selects grow.\n\n"
             << "      grasp   GRASP + ILS from lukas-testing.\n"
             << "              Takes -iterations, -seed, and -time, like ils.\n\n"
+            << "      genetic Genetic algorithm from lukas-testing; also selected with -ga.\n"
+            << "              Takes -iterations (generations), -seed, and -time.\n\n"
             << "  " << programName << " -eval <input>\n"
             << "      Evaluate a given solution.\n";
     }

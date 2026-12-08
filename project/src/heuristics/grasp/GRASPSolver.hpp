@@ -62,7 +62,7 @@ struct GRASPConfig {
 // ============================================================
 
 class GRASPSolver {
-private:
+protected:
   struct Candidate {
     int vertex;
     int gain;

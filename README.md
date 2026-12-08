@@ -50,3 +50,19 @@ Prozesswächter bricht nach Budget plus 30 Sekunden ab (mit `--grace-seconds`
 Bei 512 Instanzen beträgt die Summe der Suchbudgets mit drei Verfahren 2 Stunden 8 Minuten, zuzüglich
 Datei-I/O, Prüfungen und Visualisierung. Der Anteil abgedeckter Knoten ist kein
 Abstand zum unbekannten Optimum.
+
+## Genetischer Algorithmus aus lukas-testing
+
+Der neuere Stand enthält außerdem einen genetischen Algorithmus. Er ist mit
+`-algo genetic` oder dem ursprünglichen Schalter `-ga` auswählbar und unterstützt
+ebenfalls `-time`, `-seed` und `-iterations` (Anzahl der Generationen).
+
+Zum Benchmark mit allen vier Verfahren einschließlich Lösungsbildern:
+
+```bash
+.venv/bin/python benchmark_advanced.py --algorithms grow ils grasp genetic
+```
+
+Der Standardaufruf vergleicht weiterhin Grow, ILS und GRASP-ILS. Mit vier Verfahren
+beträgt die Budgetsumme für 512 Instanzen 2 Stunden 50 Minuten 40 Sekunden,
+zuzüglich Prüfungen und Visualisierung.

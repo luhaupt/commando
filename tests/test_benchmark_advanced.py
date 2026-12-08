@@ -91,6 +91,32 @@ class BenchmarkTests(unittest.TestCase):
         self.assertEqual(command[command.index("-time") + 1], "30")
         self.assertEqual(command[command.index("-seed") + 1], "42")
 
+    def test_optional_genetic_comparison(self):
+        algorithms = (*benchmark.ALGORITHMS, "genetic")
+        records = {("input", algorithm): self.valid_row(algorithm, score)
+                   for algorithm, score in zip(algorithms, (1, 2, 2, 3))}
+        benchmark.write_tables(self.root, records, algorithms)
+        with (self.root / "vergleich.csv").open(encoding="utf-8-sig", newline="") as stream:
+            row = next(csv.DictReader(stream))
+        self.assertEqual(row["winner"], "genetic")
+        self.assertEqual(row["genetic_minus_grow_nodes"], "2")
+        self.assertEqual(row["genetic_minus_grasp_nodes"], "1")
+        # A later default run still compares the original three algorithms.
+        benchmark.write_tables(self.root, records)
+        with (self.root / "vergleich.csv").open(encoding="utf-8-sig", newline="") as stream:
+            row = next(csv.DictReader(stream))
+        self.assertEqual(row["winner"], "ils+grasp")
+        self.assertNotIn("genetic_status", row)
+
+    def test_genetic_command_receives_budget_and_seed(self):
+        with patch.object(benchmark.subprocess, "run", side_effect=subprocess.TimeoutExpired(["commando"], 60)):
+            row = benchmark.solve(self.instance, Path("family/input.txt"), "genetic", self.args, "binary")
+        command = row["command"]
+        self.assertEqual(command[command.index("-algo") + 1], "genetic")
+        self.assertEqual(command[command.index("-time") + 1], "30")
+        self.assertEqual(command[command.index("-seed") + 1], "42")
+        self.assertEqual(row["seed"], 42)
+
     def test_timeout_is_not_reported_as_zero_coverage(self):
         with patch.object(benchmark.subprocess, "run", side_effect=subprocess.TimeoutExpired(["commando"], 60)):
             row = benchmark.solve(self.instance, Path("family/input.txt"), "ils", self.args, "binary")

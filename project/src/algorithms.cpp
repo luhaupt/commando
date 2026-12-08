@@ -101,6 +101,8 @@ int evaluate(const Instance &instance) {
 }
 
 int solve(Instance &instance, const SolveOptions &options) {
+    if (options.algorithm == Algorithm::Genetic)
+        return solve_genetic(instance, options);
     if (options.algorithm == Algorithm::Grasp)
         return solve_grasp(instance, options);
     if (options.algorithm == Algorithm::Ils)
