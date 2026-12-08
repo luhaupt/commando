@@ -25,13 +25,16 @@ from collections import deque
 from itertools import chain
 from pathlib import Path
 
-os.environ.setdefault("MPLCONFIGDIR", str(Path(tempfile.gettempdir()) / "commando-matplotlib"))
+os.environ.setdefault(
+    "MPLCONFIGDIR", str(Path(tempfile.gettempdir()) / "commando-matplotlib")
+)
 import matplotlib
+
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
-from matplotlib.lines import Line2D
 import networkx as nx
 import numpy as np
+from matplotlib.lines import Line2D
 
 ROOT = Path(__file__).resolve().parent
 INSTANCES = ROOT / "project/instances"
@@ -44,7 +47,9 @@ def read_instance(path):
         n, m, k = map(int, stream.readline().split())
         radii = list(map(int, stream.readline().split()))
         if n < 1 or m < 0 or not 1 <= k <= n or len(radii) != n or min(radii) < 1:
-            raise ValueError("Ungültige Knotenzahl, Kantenanzahl, Budget oder Reichweiten")
+            raise ValueError(
+                "Ungültige Knotenzahl, Kantenanzahl, Budget oder Reichweiten"
+            )
         graph = nx.Graph()
         graph.add_nodes_from(range(1, n + 1))
         for _ in range(m):
@@ -53,23 +58,34 @@ def read_instance(path):
                 raise ValueError("Ungültige oder doppelte Kante")
             graph.add_edge(u, v)
         extra = stream.read().split()
-        if extra and (len(extra) != n or any(value not in {"0", "1"} for value in extra)):
-            raise ValueError("Ungültige optionale Lösungszeile")
-    return description, graph, radii
+        solution = []
+        if extra:
+            if len(extra) != n or any(value not in {"0", "1"} for value in extra):
+                raise ValueError("Ungültige optionale Lösungszeile")
+
+            solution = [v + 1 for v, value in enumerate(extra) if value == "1"]
+    return description, graph, radii, solution
 
 
 def family_for(path, description):
     names = {
-        "industriehallen": "industry", "lager_labyrinth": "maze",
-        "campus_ringnetz": "campus", "verteilnetz_hubs": "hubs",
+        "industriehallen": "industry",
+        "lager_labyrinth": "maze",
+        "campus_ringnetz": "campus",
+        "verteilnetz_hubs": "hubs",
         "reales_flugnetz": "flightnet",
     }
     for part in reversed(path.parts):
         if part in names:
             return names[part]
-    for prefix, family in [("industrie", "industry"), ("industry", "industry"),
-                           ("maze", "maze"), ("campus", "campus"),
-                           ("hubs", "hubs"), ("openflights", "flightnet")]:
+    for prefix, family in [
+        ("industrie", "industry"),
+        ("industry", "industry"),
+        ("maze", "maze"),
+        ("campus", "campus"),
+        ("hubs", "hubs"),
+        ("openflights", "flightnet"),
+    ]:
         if path.name.lower().startswith(prefix):
             return family
     if description.startswith("Industrieanlage"):
@@ -109,8 +125,12 @@ def industry_positions(graph, description, path):
                 return None, None
             if abs(pos[u][0] - pos[v][0]) + abs(pos[u][1] - pos[v][1]) != 1:
                 return None, None
-    for component in nx.connected_components(graph.subgraph(range(hall_nodes + 1, n + 1))):
-        boundary = [(v, u) for v in sorted(component) for u in graph[v] if u <= hall_nodes]
+    for component in nx.connected_components(
+        graph.subgraph(range(hall_nodes + 1, n + 1))
+    ):
+        boundary = [
+            (v, u) for v in sorted(component) for u in graph[v] if u <= hall_nodes
+        ]
         if len(boundary) != 2:
             return None, None
         current, left = boundary[0]
@@ -144,8 +164,10 @@ def airport_positions(path, n):
     if len(ids) != n:
         return None
     with airports.open(encoding="utf-8") as stream:
-        points = {int(row[0]): (float(row[7]) * math.cos(math.radians(50)), float(row[6]))
-                  for row in csv.reader(stream)}
+        points = {
+            int(row[0]): (float(row[7]) * math.cos(math.radians(50)), float(row[6]))
+            for row in csv.reader(stream)
+        }
     if not all(value in points for value in ids):
         return None
     return {v + 1: points[airport] for v, airport in enumerate(ids)}
@@ -192,14 +214,21 @@ def layout_and_title(path, description, graph, layout):
         elif family == "flightnet":
             pos = airport_positions(path, len(graph))
     if pos is None:
-        pos = (fast_positions(graph) if layout == "fast" or (layout == "auto" and len(graph) > 5000)
-               else nx.spring_layout(graph, seed=42, iterations=75))
+        pos = (
+            fast_positions(graph)
+            if layout == "fast" or (layout == "auto" and len(graph) > 5000)
+            else nx.spring_layout(graph, seed=42, iterations=75)
+        )
     if description.startswith("Industrieanlage"):
         title = re.sub(r",?\s*\bk\s*=\s*\d+", "", description)
     elif family:
-        labels = {"industry": "Industrieanlage", "maze": "Lagerlabyrinth",
-                  "campus": "Campus-Ringnetz", "hubs": "Netz mit Verteilknoten",
-                  "flightnet": "OpenFlights-Flugnetz"}
+        labels = {
+            "industry": "Industrieanlage",
+            "maze": "Lagerlabyrinth",
+            "campus": "Campus-Ringnetz",
+            "hubs": "Netz mit Verteilknoten",
+            "flightnet": "OpenFlights-Flugnetz",
+        }
         title = labels[family]
         if halls is not None:
             title += f", {halls} Hallen"
@@ -212,69 +241,196 @@ def layout_and_title(path, description, graph, layout):
     return pos, title
 
 
+def get_covered_vertices(graph, radii, selected):
+    covered = set()
+
+    for center in selected:
+        distances = nx.single_source_shortest_path_length(
+            graph, center, cutoff=radii[center - 1]
+        )
+
+        covered.update(distances.keys())
+
+    return covered
+
+
 def visualize(path, destination, layout="auto"):
-    description, graph, radii = read_instance(path)
+    description, graph, radii, solution = read_instance(path)
+
     pos, title = layout_and_title(path, description, graph, layout)
-    values = sorted(set(radii))
-    palette = {value: plt.get_cmap("viridis")(i / (len(values) - 1))
-               for i, value in enumerate(values)} if len(values) > 1 else {values[0]: "#4c78a8"}
+
+    # Calculate covered vertices
+    covered = get_covered_vertices(graph, radii, solution)
+    neighbors = covered - set(solution)
+
     destination.parent.mkdir(parents=True, exist_ok=True)
+
     fig, ax = plt.subplots(figsize=(11, 6))
+
+    # Define colors
+    selected_color = "#e63946"
+    covered_color = "#f4a261"
+    uncovered_color = "#d3d3d3"
+
+    # Assign a color to every vertex
+    node_colors = [
+        selected_color
+        if v in solution
+        else covered_color
+        if v in neighbors
+        else uncovered_color
+        for v in graph
+    ]
+
+    # Draw edges
     edges = nx.draw_networkx_edges(graph, pos, ax=ax, edge_color="#b5b5b5", width=1.1)
-    nodes = nx.draw_networkx_nodes(graph, pos, ax=ax,
-                           node_color=[palette[radii[v - 1]] for v in graph],
-                           node_size=620 if len(graph) <= 20 else 160 if len(graph) <= 80 else 36,
-                           linewidths=0.6, edgecolors="#555555")
-    handles = [Line2D([], [], marker="o", linestyle="none", markerfacecolor=palette[r],
-                       markeredgecolor="#555555", color="none", markersize=9, label=f"r = {r}")
-               for r in values]
-    ax.legend(handles=handles, loc="center left", bbox_to_anchor=(1.02, 0.5),
-               frameon=False, title="Reichweite")
+
+    # Draw nodes
+    nodes = nx.draw_networkx_nodes(
+        graph,
+        pos,
+        ax=ax,
+        node_color=node_colors,
+        node_size=(620 if len(graph) <= 20 else 160 if len(graph) <= 80 else 36),
+        linewidths=0.6,
+        edgecolors="#555555",
+    )
+
+    # Create legend
+    handles = [
+        Line2D(
+            [],
+            [],
+            marker="o",
+            linestyle="none",
+            markerfacecolor=selected_color,
+            markeredgecolor="#555555",
+            color="none",
+            markersize=9,
+            label="Selected centers",
+        ),
+        Line2D(
+            [],
+            [],
+            marker="o",
+            linestyle="none",
+            markerfacecolor=covered_color,
+            markeredgecolor="#555555",
+            color="none",
+            markersize=9,
+            label="Covered vertices",
+        ),
+        Line2D(
+            [],
+            [],
+            marker="o",
+            linestyle="none",
+            markerfacecolor=uncovered_color,
+            markeredgecolor="#555555",
+            color="none",
+            markersize=9,
+            label="Uncovered vertices",
+        ),
+    ]
+
+    ax.legend(
+        handles=handles,
+        loc="center left",
+        bbox_to_anchor=(1.02, 0.5),
+        frameon=False,
+        title="Solution",
+    )
+
     ax.set_title(title)
     ax.set_aspect("equal")
     ax.set_axis_off()
     fig.tight_layout()
-    if destination.suffix.lower() == ".pdf" and len(graph) > 5000:
-        # Kleinere Marker müssen sich auch beim Zoomen voneinander unterscheiden.
-        # Eine größere Vektorseite bietet dafür Platz, ohne ein großes Rasterbild anzulegen.
+
+    # Adjust marker sizes for large PDF visualizations
+    if destination.suffix.lower() == ".png" and len(graph) > 5000:
         from scipy.spatial import cKDTree
+
         xy = np.asarray([pos[v] for v in graph])
         sample = xy[np.linspace(0, len(graph) - 1, min(len(graph), 4096), dtype=int)]
+
         distances = cKDTree(xy).query(sample, k=2)[0][:, 1]
         positive = distances[np.isfinite(distances) & (distances > 0)]
+
         spacing = float(np.quantile(positive, 0.1)) if len(positive) else 1.0
+
         origin = ax.transData.transform(xy[0])
         step = ax.transData.transform(xy[0] + [spacing, 0])
+
         factor = min(16, math.sqrt(len(graph) / 5000))
-        diameter = min(6, max(1e-6, abs(step[0] - origin[0]) * 72 / fig.dpi * 0.65)) * factor
-        nodes.set_sizes([diameter ** 2])
+
+        diameter = (
+            min(6, max(1e-6, abs(step[0] - origin[0]) * 72 / fig.dpi * 0.65)) * factor
+        )
+
+        nodes.set_sizes([diameter**2])
         nodes.set_linewidths([min(0.6 * factor, diameter * 0.12)])
         edges.set_linewidth(min(1.1 * factor, diameter * 0.18))
+
         fig.set_size_inches(11 * factor, 6 * factor, forward=False)
+
         ax.set_title(title, fontsize=12 * factor, pad=6 * factor)
+
         for handle in handles:
             handle.set_markersize(9 * factor)
             handle.set_markeredgewidth(0.8 * factor)
-        ax.legend(handles=handles, loc="center left", bbox_to_anchor=(1.02, 0.5), frameon=False,
-                   title="Reichweite", fontsize=10 * factor, title_fontsize=10 * factor)
-    # Keine Rasterisierung: Knoten und Kanten bleiben in der PDF echte Vektorobjekte.
+
+        ax.legend(
+            handles=handles,
+            loc="center left",
+            bbox_to_anchor=(1.02, 0.5),
+            frameon=False,
+            title="Solution",
+            fontsize=10 * factor,
+            title_fontsize=10 * factor,
+        )
+
+    # Save figure
+    # Nodes and edges remain vector objects in PDF files.
     with matplotlib.rc_context({"pdf.fonttype": 42, "pdf.compression": 9}):
         fig.savefig(destination, dpi=140, bbox_inches="tight", facecolor="white")
+
     plt.close(fig)
+
     return title
 
 
 def main():
-    parser = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
-    parser.add_argument("inputs", nargs="+", type=Path, help="TXT-Dateien oder Ordner mit Instanzen")
-    parser.add_argument("-o", "--output", type=Path, default=OUTPUT,
-                        help="Zielordner; bei einer Instanz auch eine PDF-, JPG- oder PNG-Datei")
-    parser.add_argument("--format", choices=["pdf", "jpg", "png"], default="pdf",
-                        help="Ausgabeformat für einen Zielordner (Standard: pdf, Vektorgrafik)")
-    parser.add_argument("--layout", choices=["auto", "spring", "fast"], default="auto",
-                        help="auto nutzt bekannte Anordnungen, sonst bei großen Netzen ein schnelles BFS-Layout")
-    parser.add_argument("--max-nodes", type=int, default=0,
-                        help="Optional größere Graphen überspringen; Standard 0: keine Grenze")
+    parser = argparse.ArgumentParser(
+        description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter
+    )
+    parser.add_argument(
+        "inputs", nargs="+", type=Path, help="TXT-Dateien oder Ordner mit Instanzen"
+    )
+    parser.add_argument(
+        "-o",
+        "--output",
+        type=Path,
+        default=OUTPUT,
+        help="Zielordner; bei einer Instanz auch eine PDF-, JPG- oder PNG-Datei",
+    )
+    parser.add_argument(
+        "--format",
+        choices=["pdf", "jpg", "png"],
+        default="pdf",
+        help="Ausgabeformat für einen Zielordner (Standard: pdf, Vektorgrafik)",
+    )
+    parser.add_argument(
+        "--layout",
+        choices=["auto", "spring", "fast"],
+        default="auto",
+        help="auto nutzt bekannte Anordnungen, sonst bei großen Netzen ein schnelles BFS-Layout",
+    )
+    parser.add_argument(
+        "--max-nodes",
+        type=int,
+        default=0,
+        help="Optional größere Graphen überspringen; Standard 0: keine Grenze",
+    )
     args = parser.parse_args()
     if args.max_nodes < 0:
         parser.error("--max-nodes muss mindestens 0 sein")
@@ -291,7 +447,9 @@ def main():
         parser.error("Keine TXT-Instanzen gefunden")
     output_is_file = args.output.suffix.lower() in {".pdf", ".jpg", ".jpeg", ".png"}
     if output_is_file and len(paths) != 1:
-        parser.error("Eine einzelne Bilddatei als Ziel ist nur bei einer Instanz möglich")
+        parser.error(
+            "Eine einzelne Bilddatei als Ziel ist nur bei einer Instanz möglich"
+        )
     if args.output.suffix.lower() == ".txt":
         parser.error("Das Ziel darf keine TXT-Instanz sein")
     failed = False
@@ -303,9 +461,16 @@ def main():
             if args.max_nodes and n > args.max_nodes:
                 print(f"Übersprungen ({n} Knoten): {path}")
                 continue
-            relative = (path.relative_to(INSTANCES) if path.is_relative_to(INSTANCES)
-                        else Path(path.parent.name) / path.name)
-            destination = args.output if output_is_file else args.output / relative.with_suffix("." + args.format)
+            relative = (
+                path.relative_to(INSTANCES)
+                if path.is_relative_to(INSTANCES)
+                else Path(path.parent.name) / path.name
+            )
+            destination = (
+                args.output
+                if output_is_file
+                else args.output / relative.with_suffix("." + args.format)
+            )
             visualize(path, destination, args.layout)
             print(f"Bild: {destination}")
         except (ValueError, OSError, KeyError, IndexError) as error:

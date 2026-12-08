@@ -1,5 +1,6 @@
 #include "argument_validator.hpp"
 #include "commando.hpp"
+#include "heuristics/grasp/GRASPSolver.hpp"
 #include "instance.hpp"
 
 #include <chrono>
@@ -39,9 +40,28 @@ int main(int argc, char *argv[]) {
         if (!Instance::read(args.inputFile, instance))
             return 1;
 
+        GRASPConfig config;
+
+        config.maxIterations = 3;
+        config.rclSize = 10;
+        config.maxLocalCandidates = 50;
+        config.perturbationSize = 3;
+
+        config.worseAcceptanceProbability = 0.15;
+
+        // Enable or disable dominance pruning.
+        config.useDominance = false;
+
+        // Set to 0 for a random seed.
+        config.seed = 0;
+
+        GRASPSolver solver(instance, config);
+
         // Nur die Berechnung messen, nicht das Lesen und Schreiben.
         const auto start = std::chrono::steady_clock::now();
-        const int score = solve(instance);
+
+        solver.solve();
+
         const auto end = std::chrono::steady_clock::now();
         const double seconds = std::chrono::duration<double>(end - start).count();
 
@@ -49,6 +69,9 @@ int main(int argc, char *argv[]) {
             return 1;
 
         // Abdeckung und Laufzeit durch einen Tabulator trennen.
+        const int score = solver.getBestValue();
+        const int cardinality = solver.getCardinality();
+        std::cout << cardinality << std::endl;
         std::cout << score << '\t' << std::fixed << std::setprecision(9) << seconds << '\n';
         break;
     }
