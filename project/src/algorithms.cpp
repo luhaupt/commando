@@ -99,3 +99,9 @@ int evaluate(const Instance &instance) {
 
     return score;
 }
+
+int solve(Instance &instance, const SolveOptions &options) {
+    if (options.algorithm == Algorithm::Ils)
+        return solve_ils(instance, options.iterations, options.seed, options.time_limit);
+    return solve_grow(instance, options);
+}

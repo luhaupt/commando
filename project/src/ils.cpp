@@ -301,7 +301,7 @@ class ILS {
 };
 } // namespace
 
-int solve(Instance &instance, int iterations, unsigned int seed, int time_limit) {
+int solve_ils(Instance &instance, int iterations, unsigned int seed, int time_limit) {
     const auto start = std::chrono::steady_clock::now();
     ILS ils(instance, seed);
     const Solution best = ils.run(iterations, time_limit, start);
