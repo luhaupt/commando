@@ -1,0 +1,12 @@
+$ /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/commando -in /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/instances/advanced/verteilnetz_hubs/hubs_n500000_s101_k27905.txt -out /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/solutions/grasp/verteilnetz_hubs/hubs_n500000_s101_k27905.part -algo grasp -time 5 -seed 42
+442225	5.148077583
+
+
+-eval:
+442225
+
+
+
+
+$ /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/.venv/bin/python /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/visualize_instances.py /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/solutions/grasp/verteilnetz_hubs/hubs_n500000_s101_k27905.txt --show-solution -o /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/visualizations/grasp/verteilnetz_hubs/hubs_n500000_s101_k27905.pdf
+Bild: /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/visualizations/grasp/verteilnetz_hubs/hubs_n500000_s101_k27905.pdf

@@ -1,0 +1,12 @@
+$ /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/commando -in /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/instances/advanced/verteilnetz_hubs/hubs_n100000_s11_k2792.txt -out /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/solutions/ils/verteilnetz_hubs/hubs_n100000_s11_k2792.part -algo ils -time 5 -seed 42
+74561	5.003496625
+
+
+-eval:
+74561
+
+
+
+
+$ /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/.venv/bin/python /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/visualize_instances.py /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/solutions/ils/verteilnetz_hubs/hubs_n100000_s11_k2792.txt --show-solution -o /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/visualizations/ils/verteilnetz_hubs/hubs_n100000_s11_k2792.pdf
+Bild: /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/visualizations/ils/verteilnetz_hubs/hubs_n100000_s11_k2792.pdf

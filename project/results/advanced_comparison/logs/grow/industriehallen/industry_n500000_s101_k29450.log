@@ -1,0 +1,12 @@
+$ /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/commando -in /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/instances/advanced/industriehallen/industry_n500000_s101_k29450.txt -out /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/solutions/grow/industriehallen/industry_n500000_s101_k29450.part -algo grow -time 5
+293790	5.007896916
+
+
+-eval:
+293790
+
+
+
+
+$ /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/.venv/bin/python /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/visualize_instances.py /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/solutions/grow/industriehallen/industry_n500000_s101_k29450.txt --show-solution -o /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/visualizations/grow/industriehallen/industry_n500000_s101_k29450.pdf
+Bild: /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/visualizations/grow/industriehallen/industry_n500000_s101_k29450.pdf

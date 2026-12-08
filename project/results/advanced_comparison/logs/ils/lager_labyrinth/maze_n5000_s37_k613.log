@@ -1,0 +1,12 @@
+$ /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/commando -in /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/instances/advanced/lager_labyrinth/maze_n5000_s37_k613.txt -out /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/solutions/ils/lager_labyrinth/maze_n5000_s37_k613.part -algo ils -time 5 -seed 42
+4903	5.000112750
+
+
+-eval:
+4903
+
+
+
+
+$ /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/.venv/bin/python /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/visualize_instances.py /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/solutions/ils/lager_labyrinth/maze_n5000_s37_k613.txt --show-solution -o /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/visualizations/ils/lager_labyrinth/maze_n5000_s37_k613.pdf
+Bild: /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/visualizations/ils/lager_labyrinth/maze_n5000_s37_k613.pdf

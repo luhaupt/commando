@@ -1,0 +1,12 @@
+$ /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/commando -in /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/instances/advanced/campus_ringnetz/campus_n20000_s23_k1515.txt -out /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/solutions/grasp/campus_ringnetz/campus_n20000_s23_k1515.part -algo grasp -time 5 -seed 42
+19213	5.001314334
+
+
+-eval:
+19213
+
+
+
+
+$ /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/.venv/bin/python /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/visualize_instances.py /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/solutions/grasp/campus_ringnetz/campus_n20000_s23_k1515.txt --show-solution -o /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/visualizations/grasp/campus_ringnetz/campus_n20000_s23_k1515.pdf
+Bild: /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/visualizations/grasp/campus_ringnetz/campus_n20000_s23_k1515.pdf

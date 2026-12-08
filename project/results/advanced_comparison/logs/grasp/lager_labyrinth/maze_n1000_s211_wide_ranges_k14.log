@@ -1,0 +1,12 @@
+$ /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/commando -in /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/instances/advanced/lager_labyrinth/maze_n1000_s211_wide_ranges_k14.txt -out /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/solutions/grasp/lager_labyrinth/maze_n1000_s211_wide_ranges_k14.part -algo grasp -time 5 -seed 42
+666	5.000044667
+
+
+-eval:
+666
+
+
+
+
+$ /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/.venv/bin/python /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/visualize_instances.py /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/solutions/grasp/lager_labyrinth/maze_n1000_s211_wide_ranges_k14.txt --show-solution -o /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/visualizations/grasp/lager_labyrinth/maze_n1000_s211_wide_ranges_k14.pdf
+Bild: /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/visualizations/grasp/lager_labyrinth/maze_n1000_s211_wide_ranges_k14.pdf

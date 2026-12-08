@@ -1,0 +1,12 @@
+$ /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/commando -in /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/instances/advanced/reales_flugnetz/openflights_global_sample2000_n2000_s211_mixed_hops_k15.txt -out /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/solutions/grasp/reales_flugnetz/openflights_global_sample2000_n2000_s211_mixed_hops_k15.part -algo grasp -time 5 -seed 42
+1731	5.000135333
+
+
+-eval:
+1731
+
+
+
+
+$ /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/.venv/bin/python /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/visualize_instances.py /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/solutions/grasp/reales_flugnetz/openflights_global_sample2000_n2000_s211_mixed_hops_k15.txt --show-solution -o /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/visualizations/grasp/reales_flugnetz/openflights_global_sample2000_n2000_s211_mixed_hops_k15.pdf
+Bild: /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/visualizations/grasp/reales_flugnetz/openflights_global_sample2000_n2000_s211_mixed_hops_k15.pdf

@@ -1,0 +1,12 @@
+$ /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/commando -in /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/instances/advanced/campus_ringnetz/campus_n5000_s211_wide_ranges_k205.txt -out /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/solutions/ils/campus_ringnetz/campus_n5000_s211_wide_ranges_k205.part -algo ils -time 5 -seed 42
+4951	5.000130917
+
+
+-eval:
+4951
+
+
+
+
+$ /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/.venv/bin/python /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/visualize_instances.py /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/solutions/ils/campus_ringnetz/campus_n5000_s211_wide_ranges_k205.txt --show-solution -o /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/visualizations/ils/campus_ringnetz/campus_n5000_s211_wide_ranges_k205.pdf
+Bild: /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/visualizations/ils/campus_ringnetz/campus_n5000_s211_wide_ranges_k205.pdf

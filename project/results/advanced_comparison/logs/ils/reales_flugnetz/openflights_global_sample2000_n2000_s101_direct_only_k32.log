@@ -1,0 +1,12 @@
+$ /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/commando -in /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/instances/advanced/reales_flugnetz/openflights_global_sample2000_n2000_s101_direct_only_k32.txt -out /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/solutions/ils/reales_flugnetz/openflights_global_sample2000_n2000_s101_direct_only_k32.part -algo ils -time 5 -seed 42
+1573	5.000078791
+
+
+-eval:
+1573
+
+
+
+
+$ /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/.venv/bin/python /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/visualize_instances.py /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/solutions/ils/reales_flugnetz/openflights_global_sample2000_n2000_s101_direct_only_k32.txt --show-solution -o /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/visualizations/ils/reales_flugnetz/openflights_global_sample2000_n2000_s101_direct_only_k32.pdf
+Bild: /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/visualizations/ils/reales_flugnetz/openflights_global_sample2000_n2000_s101_direct_only_k32.pdf

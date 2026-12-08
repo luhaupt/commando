@@ -1,0 +1,12 @@
+$ /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/commando -in /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/instances/advanced/reales_flugnetz/openflights_global_n3188_s101_direct_only_k100.txt -out /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/solutions/grow/reales_flugnetz/openflights_global_n3188_s101_direct_only_k100.part -algo grow -time 5
+2493	1.494049125
+
+
+-eval:
+2493
+
+
+
+
+$ /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/.venv/bin/python /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/visualize_instances.py /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/solutions/grow/reales_flugnetz/openflights_global_n3188_s101_direct_only_k100.txt --show-solution -o /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/visualizations/grow/reales_flugnetz/openflights_global_n3188_s101_direct_only_k100.pdf
+Bild: /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/visualizations/grow/reales_flugnetz/openflights_global_n3188_s101_direct_only_k100.pdf

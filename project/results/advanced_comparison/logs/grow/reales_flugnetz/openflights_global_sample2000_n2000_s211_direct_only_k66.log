@@ -1,0 +1,12 @@
+$ /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/commando -in /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/instances/advanced/reales_flugnetz/openflights_global_sample2000_n2000_s211_direct_only_k66.txt -out /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/solutions/grow/reales_flugnetz/openflights_global_sample2000_n2000_s211_direct_only_k66.part -algo grow -time 5
+1859	0.741104750
+
+
+-eval:
+1859
+
+
+
+
+$ /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/.venv/bin/python /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/visualize_instances.py /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/solutions/grow/reales_flugnetz/openflights_global_sample2000_n2000_s211_direct_only_k66.txt --show-solution -o /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/visualizations/grow/reales_flugnetz/openflights_global_sample2000_n2000_s211_direct_only_k66.pdf
+Bild: /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/visualizations/grow/reales_flugnetz/openflights_global_sample2000_n2000_s211_direct_only_k66.pdf

@@ -1,0 +1,12 @@
+$ /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/commando -in /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/instances/advanced/reales_flugnetz/openflights_usa_n541_s101_mixed_hops_k33.txt -out /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/solutions/ils/reales_flugnetz/openflights_usa_n541_s101_mixed_hops_k33.part -algo ils -time 5 -seed 42
+537	5.000028792
+
+
+-eval:
+537
+
+
+
+
+$ /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/.venv/bin/python /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/visualize_instances.py /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/solutions/ils/reales_flugnetz/openflights_usa_n541_s101_mixed_hops_k33.txt --show-solution -o /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/visualizations/ils/reales_flugnetz/openflights_usa_n541_s101_mixed_hops_k33.pdf
+Bild: /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/visualizations/ils/reales_flugnetz/openflights_usa_n541_s101_mixed_hops_k33.pdf

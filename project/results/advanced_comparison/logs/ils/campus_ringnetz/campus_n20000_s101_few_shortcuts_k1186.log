@@ -1,0 +1,12 @@
+$ /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/commando -in /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/instances/advanced/campus_ringnetz/campus_n20000_s101_few_shortcuts_k1186.txt -out /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/solutions/ils/campus_ringnetz/campus_n20000_s101_few_shortcuts_k1186.part -algo ils -time 5 -seed 42
+11805	5.000372083
+
+
+-eval:
+11805
+
+
+
+
+$ /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/.venv/bin/python /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/visualize_instances.py /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/solutions/ils/campus_ringnetz/campus_n20000_s101_few_shortcuts_k1186.txt --show-solution -o /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/visualizations/ils/campus_ringnetz/campus_n20000_s101_few_shortcuts_k1186.pdf
+Bild: /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/visualizations/ils/campus_ringnetz/campus_n20000_s101_few_shortcuts_k1186.pdf

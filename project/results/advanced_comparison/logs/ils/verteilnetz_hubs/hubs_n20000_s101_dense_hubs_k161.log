@@ -1,0 +1,12 @@
+$ /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/commando -in /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/instances/advanced/verteilnetz_hubs/hubs_n20000_s101_dense_hubs_k161.txt -out /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/solutions/ils/verteilnetz_hubs/hubs_n20000_s101_dense_hubs_k161.part -algo ils -time 5 -seed 42
+16061	5.000681875
+
+
+-eval:
+16061
+
+
+
+
+$ /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/.venv/bin/python /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/visualize_instances.py /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/solutions/ils/verteilnetz_hubs/hubs_n20000_s101_dense_hubs_k161.txt --show-solution -o /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/visualizations/ils/verteilnetz_hubs/hubs_n20000_s101_dense_hubs_k161.pdf
+Bild: /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_comparison/visualizations/ils/verteilnetz_hubs/hubs_n20000_s101_dense_hubs_k161.pdf
