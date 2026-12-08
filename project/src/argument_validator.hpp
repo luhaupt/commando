@@ -136,11 +136,11 @@ class ArgumentValidator {
             }
         }
 
-        const bool ils_options = have_iterations || have_seed || have_time;
+        const bool ils_options = have_iterations || have_seed;
 
         // -eval prüft eine fertige Lösung und verträgt keine Löser-Optionen.
         if (has_eval) {
-            if (has_in || has_out || algo_set || have_starts || ils_options) {
+            if (has_in || has_out || algo_set || have_starts || ils_options || have_time) {
                 result.error = "Option -eval cannot be combined with solve options.";
                 return result;
             }
@@ -165,10 +165,10 @@ class ArgumentValidator {
                 return result;
             }
             // Ohne -algo bleibt der zusammenhängende Greedy. ILS-Optionen wählen ILS.
-            if (ils_options)
+            if (ils_options || (have_time && !have_starts))
                 options.algorithm = Algorithm::Ils;
         } else if (options.algorithm == Algorithm::Grow && ils_options) {
-            result.error = "Grow does not take -iterations, -seed, or -time.";
+            result.error = "Grow does not take -iterations or -seed.";
             return result;
         } else if (options.algorithm == Algorithm::Ils && have_starts) {
             result.error = "ILS does not take -starts.";
@@ -190,13 +190,17 @@ class ArgumentValidator {
             << "      Solve the instance and write the solution.\n\n"
             << "      Default algorithm: grow.\n"
             << "      grow    Connected coverage from strong seeds.\n"
-            << "              -starts N    Number of seeds (default depends on the graph size).\n\n"
+            << "              -starts N    Number of seeds (default depends on the graph size).\n"
+            << "              With -time: try further seeds within the time budget.\n"
+            << "              A supplied -starts N still caps the number of seeds.\n\n"
             << "      ils     Iterated local search.\n"
             << "              Defaults: 10 iterations, seed 42.\n"
             << "              With 0 iterations: greedy construction and local search only.\n"
             << "              With -time: search until the time limit instead of counting iterations.\n"
-            << "              The current iteration finishes before stopping.\n"
-            << "              Passing -iterations, -seed, or -time selects ils when -algo is omitted.\n\n"
+            << "              Both algorithms count preprocessing towards -time.\n"
+            << "              They stop at safe checkpoints; finishing an operation can exceed the budget.\n"
+            << "              Without -algo, -iterations or -seed selects ils.\n"
+            << "              -time alone also selects ils; together with -starts it selects grow.\n\n"
             << "  " << programName << " -eval <input>\n"
             << "      Evaluate a given solution.\n";
     }

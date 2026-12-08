@@ -15,27 +15,23 @@ struct Solution {
 
 class ILS {
   public:
-    ILS(const Instance &instance, unsigned int seed)
-        : instance(instance), random(seed), areas(instance.n), origins(instance.n) {
+    ILS(const Instance &instance, unsigned int seed, int time_limit,
+        std::chrono::steady_clock::time_point start)
+        : instance(instance), random(seed), time_limit(time_limit),
+          deadline(start + std::chrono::seconds(time_limit)),
+          areas(instance.n), origins(instance.n) {
         build_areas();
     }
 
-    Solution run(int iterations, int time_limit,
-                 std::chrono::steady_clock::time_point start) {
+    Solution run(int iterations) {
         Solution best = greedy({}, false);
-        // Bei k = 1 ist die größte einzelne Reichweite bereits optimal.
+        // Bei k = 1 genügt das größte vorberechnete Gebiet.
         if (instance.k == 1)
             return best;
         local_search(best);
 
         for (int i = 0; best.score < instance.n; ++i) {
-            if (time_limit > 0) {
-                // Das Vorberechnen der Reichweiten zählt ebenfalls zur Rechenzeit.
-                const double elapsed = std::chrono::duration<double>(
-                    std::chrono::steady_clock::now() - start).count();
-                if (elapsed >= time_limit)
-                    break;
-            } else if (i >= iterations) {
+            if (out_of_time() || (time_limit == 0 && i >= iterations)) {
                 break;
             }
             // Einige Stationen entfernen und die Lücken wieder auffüllen.
@@ -61,14 +57,24 @@ class ILS {
   private:
     const Instance &instance;
     std::mt19937 random;
+    int time_limit;
+    std::chrono::steady_clock::time_point deadline;
+    int prepared = 0;
     std::vector<std::vector<int>> areas;   // areas[v] enthält D(v).
     std::vector<std::vector<int>> origins; // origins[u]: Welche Stationen decken u ab?
+
+    bool out_of_time() const {
+        return time_limit > 0 && std::chrono::steady_clock::now() >= deadline;
+    }
 
     void build_areas() {
         std::vector<int> visited(instance.n, -1);
         std::vector<int> queue;
 
         for (int start = 0; start < instance.n; ++start) {
+            // Nur vollständige Gebiete verwenden; mindestens eines fertigstellen.
+            if (start > 0 && out_of_time())
+                break;
             queue.clear();
             queue.push_back(start);
             visited[start] = start;
@@ -93,6 +99,7 @@ class ILS {
             areas[start] = queue;
             for (int u : queue)
                 origins[u].push_back(start);
+            ++prepared;
         }
     }
 
@@ -154,11 +161,11 @@ class ILS {
                 start = v;
         }
         if (randomized && keep.empty())
-            start = random() % instance.n;
+            start = random() % prepared;
         add(start);
 
         while (result.nodes.size() < static_cast<std::size_t>(instance.k) &&
-               result.score < instance.n) {
+               result.score < instance.n && !out_of_time()) {
             std::vector<Candidate> choices;
             const int choice_count = randomized ? 3 : 1;
 
@@ -211,6 +218,8 @@ class ILS {
     }
 
     void local_search(Solution &solution) {
+        if (out_of_time())
+            return;
         std::vector<int> count(instance.n, 0);
         std::vector<bool> selected(instance.n, false);
         for (int v : solution.nodes) {
@@ -233,6 +242,8 @@ class ILS {
             const int attempts = std::min(trials, static_cast<int>(order.size()));
 
             for (int i = 0; i < attempts; ++i) {
+                if (out_of_time())
+                    return;
                 const int position = order[i];
                 const int old = solution.nodes[position];
                 int lost = 0;
@@ -262,6 +273,8 @@ class ILS {
 
                 int replacement = old;
                 for (int v : replacements) {
+                    if (out_of_time())
+                        break;
                     if (selected[v] || v == old)
                         continue;
                     const int added = gain(v, count);
@@ -290,7 +303,7 @@ class ILS {
                 }
                 selected[replacement] = true;
                 solution.nodes[position] = replacement;
-                if (checks >= check_limit)
+                if (checks >= check_limit || out_of_time())
                     return;
             }
 
@@ -303,8 +316,8 @@ class ILS {
 
 int solve_ils(Instance &instance, int iterations, unsigned int seed, int time_limit) {
     const auto start = std::chrono::steady_clock::now();
-    ILS ils(instance, seed);
-    const Solution best = ils.run(iterations, time_limit, start);
+    ILS ils(instance, seed, time_limit, start);
+    const Solution best = ils.run(iterations);
     instance.solution.assign(instance.n, 0);
     for (int v : best.nodes)
         instance.solution[v] = 1;

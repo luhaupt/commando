@@ -1,6 +1,7 @@
 #include "commando.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <queue>
 #include <utility>
 #include <vector>
@@ -34,8 +35,11 @@ struct Item {
 // nicht für die ausgewählten Stationen.
 class Solver {
   public:
-    Solver(const Instance &instance, const SolveOptions &options)
-        : inst(instance), n(instance.n), options(options), hits(n, 0), covered(n, 0), selected(n, 0),
+    Solver(const Instance &instance, const SolveOptions &options,
+           std::chrono::steady_clock::time_point start)
+        : inst(instance), n(instance.n), options(options),
+          deadline(start + std::chrono::seconds(options.time_limit)),
+          hits(n, 0), covered(n, 0), selected(n, 0),
           seen(n, 0), bfs_dist(n, 0), bfs_q(n), dist_to_cover(n, INF), queued(n, 0), ball_size(n, 0),
           best_pick(n, 0) {
         r_max = 0;
@@ -68,6 +72,8 @@ class Solver {
     const Instance &inst;
     int n;
     SolveOptions options;
+    std::chrono::steady_clock::time_point deadline;
+    int prepared = 0;
     int r_max = 0;
     int stamp = 0;
     int covered_count = 0;
@@ -86,6 +92,10 @@ class Solver {
     std::vector<char> best_pick;
     std::vector<int> front;
     std::priority_queue<Item> heap;
+
+    bool out_of_time() const {
+        return options.time_limit > 0 && std::chrono::steady_clock::now() >= deadline;
+    }
 
     int radius_of(int v) const {
         // Länger als n - 1 kann ein kürzester Weg nicht sein.
@@ -169,7 +179,7 @@ class Solver {
         }
 
         // Nur Knoten nahe der aktuellen Abdeckung können sie zusammenhängend erweitern.
-        while (head < front.size()) {
+        while (head < front.size() && !out_of_time()) {
             const int v = front[head++];
             consider(v);
             if (dist_to_cover[v] >= r_max + 1)
@@ -217,8 +227,13 @@ class Solver {
     }
 
     void compute_ball_sizes() {
-        for (int v = 0; v < n; ++v)
+        for (int v = 0; v < n; ++v) {
+            // Mindestens ein vollständiges Gebiet als zulässige Rückfalllösung.
+            if (v > 0 && out_of_time())
+                break;
             ball_size[v] = probe(v).size;
+            ++prepared;
+        }
     }
 
     int start_count() const {
@@ -226,6 +241,8 @@ class Solver {
             return std::min(options.starts, n);
         if (inst.k == 1)
             return 1;
+        if (options.time_limit > 0)
+            return n;
         // Kleine Graphen sind billig, deshalb alle Startknoten prüfen.
         if (n <= 150)
             return n;
@@ -237,7 +254,7 @@ class Solver {
     }
 
     void select_loop() {
-        while (selected_count < inst.k && !heap.empty()) {
+        while (selected_count < inst.k && !heap.empty() && !out_of_time()) {
             const Item item = heap.top();
             heap.pop();
             if (selected[item.index])
@@ -313,8 +330,8 @@ class Solver {
     }
 
     void grow_multistart() {
-        std::vector<int> order(n);
-        for (int v = 0; v < n; ++v)
+        std::vector<int> order(prepared);
+        for (int v = 0; v < prepared; ++v)
             order[v] = v;
 
         std::sort(order.begin(), order.end(), [&](int a, int b) {
@@ -323,8 +340,10 @@ class Solver {
             return a < b;
         });
 
-        const int limit = start_count();
+        const int limit = std::min(start_count(), prepared);
         for (int i = 0; i < limit; ++i) {
+            if (out_of_time())
+                return;
             grow_from(order[i]);
             if (best_score == n)
                 return;
@@ -339,6 +358,7 @@ int solve_grow(Instance &instance, const SolveOptions &options) {
     if (instance.n < 1 || instance.k < 1)
         return -1;
 
-    Solver solver(instance, options);
+    const auto start = std::chrono::steady_clock::now();
+    Solver solver(instance, options, start);
     return solver.run(instance);
 }

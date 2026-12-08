@@ -11,6 +11,7 @@ Es werden alle Knoten und Kanten gezeichnet, ohne Begrenzung der Knotenzahl.
 Keine manifest.csv notwendig. Flughafenkoordinaten werden optional aus vorhandenen
 Metadaten und airports.dat gelesen; sonst wird der Graph automatisch angeordnet.
 Eine optionale Lösungszeile verändert die Darstellung der Reichweiten nicht.
+Mit --show-solution stattdessen Stationen und abgedeckte Knoten hervorheben.
 """
 
 import argparse
@@ -38,7 +39,7 @@ INSTANCES = ROOT / "project/instances"
 OUTPUT = ROOT / "project/results/instanzen"
 
 
-def read_instance(path):
+def read_instance(path, with_solution=False):
     with path.open(encoding="utf-8") as stream:
         description = stream.readline().strip()
         n, m, k = map(int, stream.readline().split())
@@ -55,6 +56,13 @@ def read_instance(path):
         extra = stream.read().split()
         if extra and (len(extra) != n or any(value not in {"0", "1"} for value in extra)):
             raise ValueError("Ungültige optionale Lösungszeile")
+    if with_solution:
+        if not extra:
+            raise ValueError("Für --show-solution fehlt die Lösungszeile")
+        selected = [v for v, value in enumerate(extra, 1) if value == "1"]
+        if not 1 <= len(selected) <= k:
+            raise ValueError("Die Lösung muss zwischen einer und k Stationen enthalten")
+        return description, graph, radii, selected, k
     return description, graph, radii
 
 
@@ -212,8 +220,16 @@ def layout_and_title(path, description, graph, layout):
     return pos, title
 
 
-def visualize(path, destination, layout="auto"):
-    description, graph, radii = read_instance(path)
+def visualize(path, destination, layout="auto", show_solution=False):
+    if show_solution:
+        description, graph, radii, selected, budget = read_instance(path, with_solution=True)
+        covered = set()
+        for v in selected:
+            covered.update(nx.single_source_shortest_path_length(graph, v, cutoff=radii[v - 1]))
+        if not nx.is_connected(graph.subgraph(covered)):
+            raise ValueError("Das abgedeckte Gebiet der Lösung ist nicht zusammenhängend")
+    else:
+        description, graph, radii = read_instance(path)
     pos, title = layout_and_title(path, description, graph, layout)
     values = sorted(set(radii))
     palette = {value: plt.get_cmap("viridis")(i / (len(values) - 1))
@@ -228,13 +244,30 @@ def visualize(path, destination, layout="auto"):
     handles = [Line2D([], [], marker="o", linestyle="none", markerfacecolor=palette[r],
                        markeredgecolor="#555555", color="none", markersize=9, label=f"r = {r}")
                for r in values]
+    legend_title = "Reichweite"
+    stations = None
+    if show_solution:
+        nodes.set_facecolors(["#238b8d" if v in covered else "#dddddd" for v in graph])
+        nodes.set_edgecolors("none")
+        stations = nx.draw_networkx_nodes(graph, pos, ax=ax, nodelist=selected,
+                                         node_color="#e87524", node_size=48,
+                                         edgecolors="#5c2d0b", linewidths=0.4)
+        stations.set_zorder(3)
+        handles = [Line2D([], [], marker="o", linestyle="none", color=color,
+                          markersize=7, label=label) for color, label in [
+            ("#e87524", f"Stationen ({len(selected)})"),
+            ("#238b8d", f"Abgedeckt ({len(covered)})"),
+            ("#dddddd", f"Nicht abgedeckt ({len(graph) - len(covered)})")]]
+        legend_title = "Lösung"
+        title += (f"\n{len(selected)}/{budget} Stationen · "
+                  f"{len(covered)}/{len(graph)} Knoten abgedeckt ({len(covered) / len(graph):.2%})")
     ax.legend(handles=handles, loc="center left", bbox_to_anchor=(1.02, 0.5),
-               frameon=False, title="Reichweite")
+               frameon=False, title=legend_title)
     ax.set_title(title)
     ax.set_aspect("equal")
     ax.set_axis_off()
     fig.tight_layout()
-    if destination.suffix.lower() == ".pdf" and len(graph) > 5000:
+    if len(graph) > 5000 and (destination.suffix.lower() == ".pdf" or show_solution):
         # Kleinere Marker müssen sich auch beim Zoomen voneinander unterscheiden.
         # Eine größere Vektorseite bietet dafür Platz, ohne ein großes Rasterbild anzulegen.
         from scipy.spatial import cKDTree
@@ -249,6 +282,9 @@ def visualize(path, destination, layout="auto"):
         diameter = min(6, max(1e-6, abs(step[0] - origin[0]) * 72 / fig.dpi * 0.65)) * factor
         nodes.set_sizes([diameter ** 2])
         nodes.set_linewidths([min(0.6 * factor, diameter * 0.12)])
+        if stations is not None:
+            stations.set_sizes([(diameter * 2.2) ** 2])
+            stations.set_linewidths([diameter * 0.1])
         edges.set_linewidth(min(1.1 * factor, diameter * 0.18))
         fig.set_size_inches(11 * factor, 6 * factor, forward=False)
         ax.set_title(title, fontsize=12 * factor, pad=6 * factor)
@@ -256,7 +292,7 @@ def visualize(path, destination, layout="auto"):
             handle.set_markersize(9 * factor)
             handle.set_markeredgewidth(0.8 * factor)
         ax.legend(handles=handles, loc="center left", bbox_to_anchor=(1.02, 0.5), frameon=False,
-                   title="Reichweite", fontsize=10 * factor, title_fontsize=10 * factor)
+                   title=legend_title, fontsize=10 * factor, title_fontsize=10 * factor)
     # Keine Rasterisierung: Knoten und Kanten bleiben in der PDF echte Vektorobjekte.
     with matplotlib.rc_context({"pdf.fonttype": 42, "pdf.compression": 9}):
         fig.savefig(destination, dpi=140, bbox_inches="tight", facecolor="white")
@@ -275,6 +311,8 @@ def main():
                         help="auto nutzt bekannte Anordnungen, sonst bei großen Netzen ein schnelles BFS-Layout")
     parser.add_argument("--max-nodes", type=int, default=0,
                         help="Optional größere Graphen überspringen; Standard 0: keine Grenze")
+    parser.add_argument("--show-solution", action="store_true",
+                        help="Lösungszeile einlesen und Stationen sowie abgedeckte Knoten markieren")
     args = parser.parse_args()
     if args.max_nodes < 0:
         parser.error("--max-nodes muss mindestens 0 sein")
@@ -306,7 +344,7 @@ def main():
             relative = (path.relative_to(INSTANCES) if path.is_relative_to(INSTANCES)
                         else Path(path.parent.name) / path.name)
             destination = args.output if output_is_file else args.output / relative.with_suffix("." + args.format)
-            visualize(path, destination, args.layout)
+            visualize(path, destination, args.layout, args.show_solution)
             print(f"Bild: {destination}")
         except (ValueError, OSError, KeyError, IndexError) as error:
             failed = True
