@@ -9,8 +9,12 @@ class Neighborhoods {
     int n;
     std::vector<std::vector<int>> data;
 
+    // reverse[u] = all centers w with u in D(w).
+    std::vector<std::vector<int>> reverseData;
+
   public:
-    explicit Neighborhoods(const Instance &instance) : n(instance.n), data(instance.n) {
+    explicit Neighborhoods(const Instance &instance)
+        : n(instance.n), data(instance.n), reverseData(instance.n) {
         compute(instance);
     }
 
@@ -51,11 +55,33 @@ class Neighborhoods {
                 }
             }
         }
+
+        std::vector<int> reverseSize(n, 0);
+
+        for (int source = 0; source < n; ++source) {
+            for (int u : data[source]) {
+                ++reverseSize[u];
+            }
+        }
+
+        for (int u = 0; u < n; ++u) {
+            reverseData[u].clear();
+            reverseData[u].reserve(reverseSize[u]);
+        }
+
+        for (int source = 0; source < n; ++source) {
+            for (int u : data[source]) {
+                reverseData[u].push_back(source);
+            }
+        }
     }
 
     const std::vector<int> &operator[](int v) const { return data[v]; }
 
     int size(int v) const { return static_cast<int>(data[v].size()); }
+
+    // All centers whose neighborhood contains u.
+    const std::vector<int> &reverse(int u) const { return reverseData[u]; }
 
     int numberOfVertices() const { return n; }
 };

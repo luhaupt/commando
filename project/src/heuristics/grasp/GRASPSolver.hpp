@@ -7,6 +7,7 @@
 #include "../../neighborhoods.hpp"
 
 #include <algorithm>
+#include <chrono>
 #include <cstdint>
 #include <iostream>
 #include <random>
@@ -17,32 +18,43 @@
 // ============================================================
 
 struct GRASPConfig {
-    int maxIterations = 20;
-    int rclSize = 10;
+  int maxIterations = 20;
 
-    // Maximum number of candidates examined per selected
-    // vertex during local search.
-    int maxLocalCandidates = 50;
+  // Stop after this many seconds. 0 means no time limit.
+  double timeLimitSeconds = 0.0;
 
-    // Number of centers we try to remove during perturbation.
-    int perturbationSize = 5;
+  int rclSize = 10;
 
-    // Probability of accepting a worse perturbed solution.
-    double worseAcceptanceProbability = 0.15;
+  // Number of candidates examined per local search pass.
+  int maxLocalCandidates = 50;
 
-    // Optional dominance pruning.
-    bool useDominance = false;
+  // Number of centers with the smallest loss that are considered
+  // as exchange partners for every candidate.
+  int lowLossCenters = 16;
 
-    bool requireExactlyK = true;
+  // Maximum number of connectivity checks per candidate.
+  int maxSwapTries = 3;
 
-    // Maximum number of dominance comparisons.
-    // 0 means unlimited.
-    std::uint64_t maxDominanceComparisons = 1000000;
+  // Number of centers we try to remove during perturbation.
+  int perturbationSize = 5;
 
-    // 0 means use a random seed.
-    std::uint32_t seed = 0;
+  // Probability of accepting a worse perturbed solution.
+  double worseAcceptanceProbability = 0.15;
 
-    bool verbose = false;
+  // Optional dominance pruning.
+  bool useDominance = false;
+
+  // Pad the final solution with zero-gain centers up to k.
+  bool requireExactlyK = false;
+
+  // Maximum number of dominance comparisons.
+  // 0 means unlimited.
+  std::uint64_t maxDominanceComparisons = 1000000;
+
+  // 0 means use a random seed.
+  std::uint32_t seed = 0;
+
+  bool verbose = false;
 };
 
 // ============================================================
@@ -50,465 +62,656 @@ struct GRASPConfig {
 // ============================================================
 
 class GRASPSolver {
-  private:
-    struct Candidate {
-        int vertex;
-        int gain;
+private:
+  struct Candidate {
+    int vertex;
+    int gain;
+  };
+
+  struct HeapEntry {
+    int gain;
+    std::uint32_t tieBreak;
+    int vertex;
+
+    bool operator<(const HeapEntry &other) const {
+      if (gain != other.gain) {
+        return gain < other.gain;
+      }
+
+      return tieBreak < other.tieBreak;
+    }
+  };
+
+  Instance &instance;
+
+  Neighborhoods neighborhoods;
+  Coverage coverage;
+
+  GRASPConfig config;
+  std::mt19937 rng;
+
+  // Candidates remaining after optional dominance pruning.
+  std::vector<bool> candidateAllowed;
+
+  // Current solution.
+  std::vector<int> selected;
+  std::vector<int> position; // Index in selected, -1 if not selected.
+
+  // Best solution found.
+  std::vector<int> bestSolution;
+  int bestValue = -1;
+
+  // Reusable memory.
+  std::vector<int> mark;
+  int markStamp = 0;
+  std::vector<int> scratch;
+
+  bool inSolution(int v) const { return position[v] >= 0; }
+
+  void addCenter(int v) {
+    position[v] = static_cast<int>(selected.size());
+    selected.push_back(v);
+    coverage.add(v);
+  }
+
+  void removeCenter(int v, std::vector<int> *uncovered = nullptr) {
+    int i = position[v];
+    int last = selected.back();
+
+    selected[i] = last;
+    position[last] = i;
+    selected.pop_back();
+    position[v] = -1;
+
+    coverage.remove(v, uncovered);
+  }
+
+  // Removes v if the covered set stays connected.
+  bool tryRemoveCenter(int v) {
+    scratch.clear();
+    removeCenter(v, &scratch);
+
+    if (coverage.connectedAfterLoss(scratch)) {
+      return true;
+    }
+
+    addCenter(v);
+    return false;
+  }
+
+  // --------------------------------------------------------
+  // Randomized greedy construction.
+  //
+  // Extends the current solution until the budget is reached
+  // or no feasible candidate with positive marginal gain exists.
+  //
+  // Gains are maintained by Coverage and only decrease while
+  // centers are added, so a lazy max-heap yields the best
+  // candidates. A vertex enters the heap once its neighborhood
+  // touches the closed neighborhood of the covered set.
+  // --------------------------------------------------------
+
+  void randomizedGreedy(int rclSize) {
+    if (static_cast<int>(selected.size()) >= instance.k) {
+      return;
+    }
+
+    ++markStamp;
+
+    std::vector<HeapEntry> heap;
+
+    auto push = [&](int v) {
+      if (!candidateAllowed[v] || inSolution(v) || mark[v] == markStamp ||
+          coverage.marginalGain(v) <= 0) {
+        return;
+      }
+
+      mark[v] = markStamp;
+      heap.push_back(
+          {coverage.marginalGain(v), static_cast<std::uint32_t>(rng()), v});
+      std::push_heap(heap.begin(), heap.end());
     };
 
-    Instance &instance;
+    bool empty = coverage.coveredSize() == 0;
 
-    Neighborhoods neighborhoods;
-    Coverage coverage;
-
-    GRASPConfig config;
-    std::mt19937 rng;
-
-    // Candidates remaining after optional dominance pruning.
-    std::vector<bool> candidateAllowed;
-
-    // Current solution.
-    std::vector<int> selected;
-    std::vector<bool> inSolution;
-
-    // Best solution found.
-    std::vector<int> bestSolution;
-    int bestValue = -1;
-
-    // --------------------------------------------------------
-    // Rebuild coverage from a solution.
-    // --------------------------------------------------------
-
-    void rebuildCoverage(const std::vector<int> &solution) {
-        coverage.clear();
-
-        for (int v : solution) {
-            coverage.add(v);
-        }
+    for (int v = 0; v < instance.n; ++v) {
+      if (coverage.marginalGain(v) > 0 && (empty || coverage.canAdd(v))) {
+        push(v);
+      }
     }
 
-    // --------------------------------------------------------
-    // Randomized greedy construction.
-    //
-    // Extends the current solution until the budget is reached
-    // or no feasible candidate with positive marginal gain exists.
-    // --------------------------------------------------------
+    std::vector<int> newlyClosed;
+    std::vector<HeapEntry> rcl;
 
-    void randomizedGreedy() {
-        while (static_cast<int>(selected.size()) < instance.k) {
-            std::vector<Candidate> candidates;
+    coverage.recordNewlyClosed(&newlyClosed);
 
-            // First: collect feasible candidates with positive gain.
-            for (int v = 0; v < instance.n; ++v) {
-                if (!candidateAllowed[v] || inSolution[v]) {
-                    continue;
-                }
+    while (static_cast<int>(selected.size()) < instance.k) {
+      rcl.clear();
 
-                if (!coverage.canAdd(v)) {
-                    continue;
-                }
+      while (!heap.empty() && static_cast<int>(rcl.size()) < rclSize) {
+        std::pop_heap(heap.begin(), heap.end());
+        HeapEntry entry = heap.back();
+        heap.pop_back();
 
-                int gain = coverage.marginalGain(v);
+        int v = entry.vertex;
+        int gain = coverage.marginalGain(v);
 
-                if (gain > 0) {
-                    candidates.push_back({v, gain});
-                }
-            }
-
-            // If positive-gain candidates exist, use randomized greedy.
-            if (!candidates.empty()) {
-                int limit = std::min(config.rclSize, static_cast<int>(candidates.size()));
-
-                std::partial_sort(
-                    candidates.begin(), candidates.begin() + limit, candidates.end(),
-                    [](const Candidate &a, const Candidate &b) { return a.gain > b.gain; });
-
-                std::uniform_int_distribution<int> distribution(0, limit - 1);
-
-                int chosen = candidates[distribution(rng)].vertex;
-
-                selected.push_back(chosen);
-                inSolution[chosen] = true;
-                coverage.add(chosen);
-
-                continue;
-            }
-
-            // No positive-gain candidate remains.
-            // If exactly k centers are required, try zero-gain candidates.
-            if (!config.requireExactlyK) {
-                break;
-            }
-
-            std::vector<int> zeroGainCandidates;
-
-            for (int v = 0; v < instance.n; ++v) {
-                if (inSolution[v]) {
-                    continue;
-                }
-
-                if (coverage.marginalGain(v) != 0) {
-                    continue;
-                }
-
-                if (!coverage.canAdd(v)) {
-                    continue;
-                }
-
-                zeroGainCandidates.push_back(v);
-            }
-
-            if (zeroGainCandidates.empty()) {
-                break;
-            }
-
-            std::uniform_int_distribution<int> distribution(
-                0, static_cast<int>(zeroGainCandidates.size()) - 1);
-
-            int chosen = zeroGainCandidates[distribution(rng)];
-
-            selected.push_back(chosen);
-            inSolution[chosen] = true;
-            coverage.add(chosen);
+        // Dropped entries are pushed again once D(v) touches
+        // the covered set.
+        if (inSolution(v) || gain <= 0 || !coverage.canAdd(v)) {
+          mark[v] = 0;
+          continue;
         }
+
+        // Stale entry: reinsert with its current gain.
+        if (gain != entry.gain) {
+          entry.gain = gain;
+          heap.push_back(entry);
+          std::push_heap(heap.begin(), heap.end());
+          continue;
+        }
+
+        rcl.push_back(entry);
+      }
+
+      if (rcl.empty()) {
+        break;
+      }
+
+      std::uniform_int_distribution<int> distribution(
+          0, static_cast<int>(rcl.size()) - 1);
+      int chosenIndex = distribution(rng);
+
+      for (int i = 0; i < static_cast<int>(rcl.size()); ++i) {
+        if (i != chosenIndex) {
+          heap.push_back(rcl[i]);
+          std::push_heap(heap.begin(), heap.end());
+        }
+      }
+
+      int chosen = rcl[chosenIndex].vertex;
+      mark[chosen] = 0;
+      addCenter(chosen);
+
+      // New candidates whose neighborhood now touches the
+      // covered set.
+      for (int x : newlyClosed) {
+        for (int w : neighborhoods.reverse(x)) {
+          push(w);
+        }
+      }
+
+      newlyClosed.clear();
     }
 
-    void constructFromScratch() {
-        selected.clear();
+    coverage.recordNewlyClosed(nullptr);
+  }
 
-        std::fill(inSolution.begin(), inSolution.end(), false);
-
-        coverage.clear();
-
-        randomizedGreedy();
+  void constructFromScratch() {
+    for (int v : selected) {
+      position[v] = -1;
     }
 
-    // --------------------------------------------------------
-    // Remove redundant centers.
-    //
-    // A center is redundant if removing it:
-    // 1. Does not reduce coverage.
-    // 2. Preserves connectivity.
-    // --------------------------------------------------------
+    selected.clear();
+    coverage.clear();
 
-    bool removeRedundant() {
-        bool changed = false;
+    randomizedGreedy(config.rclSize);
+  }
 
-        for (int i = 0; i < static_cast<int>(selected.size());) {
-            int v = selected[i];
-            int oldValue = coverage.coveredSize();
+  // --------------------------------------------------------
+  // Remove redundant centers.
+  //
+  // A center is redundant if removing it does not reduce
+  // coverage. Then the covered set does not change, so
+  // connectivity is preserved automatically.
+  // --------------------------------------------------------
 
-            coverage.remove(v);
-            inSolution[v] = false;
+  bool removeRedundant() {
+    bool changed = false;
 
-            bool feasible = coverage.isConnected() && coverage.coveredSize() == oldValue;
+    for (int i = static_cast<int>(selected.size()) - 1; i >= 0; --i) {
+      if (i >= static_cast<int>(selected.size())) {
+        continue;
+      }
 
-            if (feasible) {
-                selected.erase(selected.begin() + i);
-                changed = true;
-            } else {
-                coverage.add(v);
-                inSolution[v] = true;
-                ++i;
-            }
-        }
+      int v = selected[i];
 
-        return changed;
+      if (selected.size() > 1 && coverage.loss(v) == 0) {
+        removeCenter(v);
+        changed = true;
+      }
     }
 
-    // --------------------------------------------------------
-    // Get promising candidates for local search.
-    //
-    // Candidates are ranked by marginal coverage.
-    // --------------------------------------------------------
+    return changed;
+  }
 
-    std::vector<Candidate> getLocalCandidates() {
-        std::vector<Candidate> candidates;
-        candidates.reserve(instance.n);
+  // --------------------------------------------------------
+  // Get promising candidates for local search.
+  //
+  // Candidates are ranked by marginal coverage.
+  // --------------------------------------------------------
 
-        for (int v = 0; v < instance.n; ++v) {
-            if (!candidateAllowed[v] || inSolution[v]) {
-                continue;
-            }
+  std::vector<Candidate> getLocalCandidates() {
+    std::vector<Candidate> candidates;
 
-            candidates.push_back({v, coverage.marginalGain(v)});
-        }
+    for (int v = 0; v < instance.n; ++v) {
+      if (!candidateAllowed[v] || inSolution(v)) {
+        continue;
+      }
 
-        int limit = std::min(config.maxLocalCandidates, static_cast<int>(candidates.size()));
+      int gain = coverage.marginalGain(v);
 
-        if (limit == 0) {
-            return {};
-        }
-
-        std::partial_sort(candidates.begin(), candidates.begin() + limit, candidates.end(),
-                          [](const Candidate &a, const Candidate &b) { return a.gain > b.gain; });
-
-        candidates.resize(limit);
-
-        return candidates;
+      if (gain > 0) {
+        candidates.push_back({v, gain});
+      }
     }
 
-    // --------------------------------------------------------
-    // 1-for-1 exchange.
-    //
-    // Replace one selected center with an unselected candidate.
-    // Accept only strictly improving feasible solutions.
-    // --------------------------------------------------------
+    int limit = std::min(config.maxLocalCandidates,
+                         static_cast<int>(candidates.size()));
 
-    bool oneForOneExchange() {
-        bool improved = false;
+    std::shuffle(candidates.begin(), candidates.end(), rng);
+    std::partial_sort(
+        candidates.begin(), candidates.begin() + limit, candidates.end(),
+        [](const Candidate &a, const Candidate &b) { return a.gain > b.gain; });
 
-        while (!selected.empty()) {
-            int currentValue = coverage.coveredSize();
+    candidates.resize(limit);
 
-            int bestValueForExchange = currentValue;
-            int bestIndex = -1;
-            int bestCandidate = -1;
+    return candidates;
+  }
 
-            for (int i = 0; i < static_cast<int>(selected.size()); ++i) {
-                int oldVertex = selected[i];
+  // Centers with the smallest loss.
+  std::vector<int> getLowLossCenters() {
+    std::vector<Candidate> centers;
+    centers.reserve(selected.size());
 
-                // Temporarily remove the old center.
-                coverage.remove(oldVertex);
-                inSolution[oldVertex] = false;
-
-                // The remaining coverage may be disconnected.
-                // That is okay temporarily: we test the complete
-                // replacement solution below.
-                auto candidates = getLocalCandidates();
-
-                for (const Candidate &candidate : candidates) {
-                    int v = candidate.vertex;
-
-                    coverage.add(v);
-
-                    bool connected = coverage.isConnected();
-
-                    int value = coverage.coveredSize();
-
-                    if (connected && value > bestValueForExchange) {
-                        bestValueForExchange = value;
-                        bestIndex = i;
-                        bestCandidate = v;
-                    }
-
-                    coverage.remove(v);
-                }
-
-                // Restore original solution.
-                coverage.add(oldVertex);
-                inSolution[oldVertex] = true;
-            }
-
-            if (bestIndex == -1) {
-                break;
-            }
-
-            // Apply the best exchange.
-            int oldVertex = selected[bestIndex];
-
-            coverage.remove(oldVertex);
-            inSolution[oldVertex] = false;
-
-            selected[bestIndex] = bestCandidate;
-
-            coverage.add(bestCandidate);
-            inSolution[bestCandidate] = true;
-
-            improved = true;
-        }
-
-        return improved;
+    for (int v : selected) {
+      centers.push_back({v, coverage.loss(v)});
     }
 
-    // --------------------------------------------------------
-    // Local search.
-    // --------------------------------------------------------
+    int limit =
+        std::min(config.lowLossCenters, static_cast<int>(centers.size()));
 
-    void localSearch() {
-        bool changed;
+    std::partial_sort(
+        centers.begin(), centers.begin() + limit, centers.end(),
+        [](const Candidate &a, const Candidate &b) { return a.gain < b.gain; });
 
-        do {
-            changed = false;
+    std::vector<int> result;
 
-            if (removeRedundant()) {
-                changed = true;
-            }
-
-            if (oneForOneExchange()) {
-                changed = true;
-            }
-
-        } while (changed);
+    for (int i = 0; i < limit; ++i) {
+      result.push_back(centers[i].vertex);
     }
 
-    // --------------------------------------------------------
-    // Perturbation.
-    //
-    // Randomly remove centers, but only when connectivity
-    // of the remaining covered set is preserved.
-    //
-    // Then reconstruct greedily.
-    // --------------------------------------------------------
+    return result;
+  }
 
-    void perturb() {
-        if (selected.empty()) {
-            constructFromScratch();
-            return;
-        }
+  // Change in coverage when replacing center out by vertex in.
+  int exchangeDelta(int out, int in) {
+    ++markStamp;
 
-        std::vector<int> order = selected;
-        std::shuffle(order.begin(), order.end(), rng);
+    int loss = 0;
 
-        int removed = 0;
-
-        for (int v : order) {
-            if (removed >= config.perturbationSize) {
-                break;
-            }
-
-            coverage.remove(v);
-            inSolution[v] = false;
-
-            if (coverage.isConnected()) {
-                auto it = std::find(selected.begin(), selected.end(), v);
-
-                if (it != selected.end()) {
-                    selected.erase(it);
-                }
-
-                ++removed;
-            } else {
-                // Undo removal.
-                coverage.add(v);
-                inSolution[v] = true;
-            }
-        }
-
-        // If no valid perturbation was possible, restart.
-        if (removed == 0) {
-            constructFromScratch();
-            return;
-        }
-
-        // Extend the perturbed solution.
-        randomizedGreedy();
+    for (int u : neighborhoods[out]) {
+      if (coverage.coverCount(u) == 1) {
+        mark[u] = markStamp;
+        ++loss;
+      }
     }
 
-    // --------------------------------------------------------
-    // Save best feasible solution.
-    // --------------------------------------------------------
+    int gain = 0;
 
-    void updateBestSolution() {
-        if (!coverage.isConnected()) {
-            return;
-        }
-
-        int value = coverage.coveredSize();
-
-        if (value > bestValue) {
-            bestValue = value;
-            bestSolution = selected;
-        }
+    for (int u : neighborhoods[in]) {
+      if (!coverage.isCovered(u) || mark[u] == markStamp) {
+        ++gain;
+      }
     }
 
-    // --------------------------------------------------------
-    // Restore a previously stored solution.
-    // --------------------------------------------------------
+    return gain - loss;
+  }
 
-    void restoreSolution(const std::vector<int> &solution) {
-        selected = solution;
+  // Replaces out by in if the result is connected.
+  bool tryExchange(int out, int in) {
+    scratch.clear();
+    removeCenter(out, &scratch);
 
-        std::fill(inSolution.begin(), inSolution.end(), false);
+    bool connected;
 
-        for (int v : selected) {
-            inSolution[v] = true;
-        }
-
-        rebuildCoverage(selected);
+    if (scratch.empty()) {
+      // Covered set unchanged: D(in) only needs to touch it.
+      connected = coverage.canAdd(in);
+      addCenter(in);
+    } else {
+      addCenter(in);
+      connected = coverage.connectedAfterLoss(scratch, {in});
     }
 
-  public:
-    // --------------------------------------------------------
-    // Constructor.
-    // --------------------------------------------------------
-
-    GRASPSolver(Instance &instance, const GRASPConfig &config = GRASPConfig())
-        : instance(instance), neighborhoods(instance), coverage(instance, neighborhoods),
-          config(config), rng(config.seed == 0 ? std::random_device{}() : config.seed),
-          candidateAllowed(instance.n, true), inSolution(instance.n, false) {
-
-        if (config.useDominance) {
-            candidateAllowed =
-                DominancePruner::compute(neighborhoods, config.maxDominanceComparisons);
-        }
+    if (connected) {
+      return true;
     }
 
-    // --------------------------------------------------------
-    // Main algorithm: GRASP + ILS.
-    // --------------------------------------------------------
+    removeCenter(in);
+    addCenter(out);
+    return false;
+  }
 
-    void solve() {
-        bestValue = -1;
-        bestSolution.clear();
+  // --------------------------------------------------------
+  // 1-for-1 exchange.
+  //
+  // For promising candidates, try to replace a selected center.
+  // Exchange partners are centers with a small loss and centers
+  // overlapping the candidate's neighborhood. Accept the first
+  // strictly improving connected exchange.
+  // --------------------------------------------------------
 
-        // Initial randomized greedy solution.
-        constructFromScratch();
-        localSearch();
-        updateBestSolution();
+  bool oneForOneExchange() {
+    bool improved = false;
 
-        int currentValue = coverage.coveredSize();
+    auto candidates = getLocalCandidates();
+    auto lowLoss = getLowLossCenters();
 
-        for (int iteration = 0; iteration < config.maxIterations; ++iteration) {
+    std::vector<int> partners;
+    std::vector<Candidate> exchanges;
 
-            std::vector<int> previousSolution = selected;
+    for (const Candidate &candidate : candidates) {
+      int v = candidate.vertex;
 
-            // Perturb and reconstruct.
-            perturb();
+      if (inSolution(v) || coverage.marginalGain(v) == 0) {
+        continue;
+      }
 
-            // Improve the new solution.
-            localSearch();
+      partners.clear();
 
-            int newValue = coverage.coveredSize();
+      for (int c : lowLoss) {
+        if (inSolution(c)) {
+          partners.push_back(c);
+        }
+      }
 
-            updateBestSolution();
-
-            // Accept improvements unconditionally.
-            // Occasionally accept worse solutions to diversify.
-            bool accept = newValue >= currentValue;
-
-            if (!accept) {
-                std::bernoulli_distribution distribution(config.worseAcceptanceProbability);
-
-                accept = distribution(rng);
-            }
-
-            if (accept) {
-                currentValue = newValue;
-            } else {
-                restoreSolution(previousSolution);
-            }
-
-            if (config.verbose) {
-                std::cout << "Iteration " << iteration + 1 << " | Current: " << currentValue
-                          << " | Best: " << bestValue << " | Centers: " << bestSolution.size()
-                          << '\n';
-            }
+      // Centers that exclusively cover a vertex of D(v).
+      for (int u : neighborhoods[v]) {
+        if (coverage.coverCount(u) != 1) {
+          continue;
         }
 
-        // Store the best solution in Instance.
-        instance.solution.assign(instance.n, 0);
-
-        for (int v : bestSolution) {
-            instance.solution[v] = 1;
+        for (int c : neighborhoods.reverse(u)) {
+          if (inSolution(c)) {
+            partners.push_back(c);
+            break;
+          }
         }
+      }
+
+      std::sort(partners.begin(), partners.end());
+      partners.erase(std::unique(partners.begin(), partners.end()),
+                     partners.end());
+
+      exchanges.clear();
+
+      for (int c : partners) {
+        int delta = exchangeDelta(c, v);
+
+        if (delta > 0) {
+          exchanges.push_back({c, delta});
+        }
+      }
+
+      std::sort(exchanges.begin(), exchanges.end(),
+                [](const Candidate &a, const Candidate &b) {
+                  return a.gain > b.gain;
+                });
+
+      int tries =
+          std::min(config.maxSwapTries, static_cast<int>(exchanges.size()));
+
+      for (int i = 0; i < tries; ++i) {
+        if (tryExchange(exchanges[i].vertex, v)) {
+          improved = true;
+          break;
+        }
+      }
     }
 
-    int getBestValue() const { return bestValue; }
+    return improved;
+  }
 
-    int getCardinality() const { return static_cast<int>(bestSolution.size()); }
+  // --------------------------------------------------------
+  // Local search.
+  // --------------------------------------------------------
 
-    const std::vector<int> &getBestSolution() const { return bestSolution; }
+  void localSearch() {
+    bool changed;
+
+    do {
+      changed = false;
+
+      // Freed budget is refilled greedily.
+      if (removeRedundant()) {
+        randomizedGreedy(1);
+      }
+
+      if (oneForOneExchange()) {
+        changed = true;
+      }
+
+    } while (changed);
+  }
+
+  // --------------------------------------------------------
+  // Perturbation.
+  //
+  // Pick a random center and remove centers close to it, but
+  // only when connectivity of the remaining covered set is
+  // preserved. Then reconstruct greedily.
+  // --------------------------------------------------------
+
+  void perturb() {
+    if (selected.empty()) {
+      constructFromScratch();
+      return;
+    }
+
+    std::uniform_int_distribution<int> distribution(
+        0, static_cast<int>(selected.size()) - 1);
+    int start = selected[distribution(rng)];
+
+    // Collect centers in BFS order around start.
+    std::vector<int> order;
+    std::vector<int> queue = {start};
+
+    ++markStamp;
+    mark[start] = markStamp;
+
+    int limit = 4 * config.perturbationSize;
+
+    for (std::size_t head = 0;
+         head < queue.size() && static_cast<int>(order.size()) < limit;
+         ++head) {
+      int u = queue[head];
+
+      if (inSolution(u)) {
+        order.push_back(u);
+      }
+
+      for (int w : instance.adjacency[u]) {
+        if (coverage.isCovered(w) && mark[w] != markStamp) {
+          mark[w] = markStamp;
+          queue.push_back(w);
+        }
+      }
+    }
+
+    int removed = 0;
+
+    for (int v : order) {
+      if (removed >= config.perturbationSize || selected.size() <= 1) {
+        break;
+      }
+
+      if (tryRemoveCenter(v)) {
+        ++removed;
+      }
+    }
+
+    // If no valid perturbation was possible, restart.
+    if (removed == 0) {
+      constructFromScratch();
+      return;
+    }
+
+    // Extend the perturbed solution.
+    randomizedGreedy(config.rclSize);
+  }
+
+  // --------------------------------------------------------
+  // Save best feasible solution.
+  //
+  // All moves preserve connectivity, so no check is needed.
+  // --------------------------------------------------------
+
+  void updateBestSolution() {
+    int value = coverage.coveredSize();
+
+    if (value > bestValue) {
+      bestValue = value;
+      bestSolution = selected;
+    }
+  }
+
+  // --------------------------------------------------------
+  // Restore a previously stored solution.
+  // --------------------------------------------------------
+
+  void restoreSolution(const std::vector<int> &solution) {
+    for (int v : selected) {
+      position[v] = -1;
+    }
+
+    selected.clear();
+    coverage.clear();
+
+    for (int v : solution) {
+      addCenter(v);
+    }
+  }
+
+  // --------------------------------------------------------
+  // Fill up to k centers with zero-gain centers. Any covered
+  // vertex works because D(v) contains v.
+  // --------------------------------------------------------
+
+  void padToK() {
+    for (int v = 0;
+         v < instance.n && static_cast<int>(selected.size()) < instance.k;
+         ++v) {
+      if (!inSolution(v) && coverage.isCovered(v)) {
+        addCenter(v);
+      }
+    }
+  }
+
+public:
+  // --------------------------------------------------------
+  // Constructor.
+  // --------------------------------------------------------
+
+  GRASPSolver(Instance &instance, const GRASPConfig &config = GRASPConfig())
+      : instance(instance), neighborhoods(instance),
+        coverage(instance, neighborhoods), config(config),
+        rng(config.seed == 0 ? std::random_device{}() : config.seed),
+        candidateAllowed(instance.n, true), position(instance.n, -1),
+        mark(instance.n, 0) {
+
+    if (config.useDominance) {
+      candidateAllowed = DominancePruner::compute(
+          neighborhoods, config.maxDominanceComparisons);
+    }
+  }
+
+  // --------------------------------------------------------
+  // Main algorithm: GRASP + ILS.
+  // --------------------------------------------------------
+
+  void solve() {
+    const auto startTime = std::chrono::steady_clock::now();
+
+    auto timeUp = [&]() {
+      if (config.timeLimitSeconds <= 0.0) {
+        return false;
+      }
+
+      std::chrono::duration<double> elapsed =
+          std::chrono::steady_clock::now() - startTime;
+      return elapsed.count() >= config.timeLimitSeconds;
+    };
+
+    bestValue = -1;
+    bestSolution.clear();
+
+    // Initial randomized greedy solution.
+    constructFromScratch();
+    localSearch();
+    updateBestSolution();
+
+    int currentValue = coverage.coveredSize();
+
+    for (int iteration = 0; iteration < config.maxIterations && !timeUp();
+         ++iteration) {
+
+      std::vector<int> previousSolution = selected;
+
+      // Perturb and reconstruct.
+      perturb();
+
+      // Improve the new solution.
+      localSearch();
+
+      int newValue = coverage.coveredSize();
+
+      updateBestSolution();
+
+      // Accept improvements unconditionally.
+      // Occasionally accept worse solutions to diversify.
+      bool accept = newValue >= currentValue;
+
+      if (!accept) {
+        std::bernoulli_distribution distribution(
+            config.worseAcceptanceProbability);
+
+        accept = distribution(rng);
+      }
+
+      if (accept) {
+        currentValue = newValue;
+      } else {
+        restoreSolution(previousSolution);
+      }
+
+      if (config.verbose) {
+        std::cout << "Iteration " << iteration + 1
+                  << " | Current: " << currentValue << " | Best: " << bestValue
+                  << " | Centers: " << bestSolution.size() << '\n';
+      }
+    }
+
+    restoreSolution(bestSolution);
+
+    if (config.requireExactlyK) {
+      padToK();
+      bestSolution = selected;
+    }
+
+    // Store the best solution in Instance.
+    instance.solution.assign(instance.n, 0);
+
+    for (int v : bestSolution) {
+      instance.solution[v] = 1;
+    }
+  }
+
+  int getBestValue() const { return bestValue; }
+
+  int getCardinality() const { return static_cast<int>(bestSolution.size()); }
+
+  const std::vector<int> &getBestSolution() const { return bestSolution; }
 };
 
 #endif
