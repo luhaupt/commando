@@ -4,7 +4,7 @@
 
 // grow: zusammenhängend wachsen, mit CELF.
 // ils: iterated local search aus ils.cpp.
-enum class Algorithm { Grow, Ils };
+enum class Algorithm { Grow, Ils, Grasp };
 
 struct SolveOptions {
     Algorithm algorithm = Algorithm::Grow;
@@ -17,6 +17,8 @@ struct SolveOptions {
 int solve_grow(Instance &instance, const SolveOptions &options);
 
 int solve_ils(Instance &instance, int iterations, unsigned int seed, int time_limit);
+
+int solve_grasp(Instance &instance, const SolveOptions &options);
 
 int solve(Instance &instance, const SolveOptions &options = {});
 

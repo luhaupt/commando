@@ -19,3 +19,4 @@ Gadget, zwei Cliquen und eine Brücke, k=2
 11 12
 11 13
 12 13
+0 0 0 0 0 0 0 0 0 0 0 1 0

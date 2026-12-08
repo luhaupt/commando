@@ -47,7 +47,7 @@ class BenchmarkTests(unittest.TestCase):
 
     def test_pair_comparison_uses_coverage_difference(self):
         records = {("input", algorithm): self.valid_row(algorithm, score)
-                   for algorithm, score in [("grow", 2), ("ils", 3)]}
+                   for algorithm, score in [("grow", 2), ("ils", 3), ("grasp", 2)]}
         benchmark.write_tables(self.root, records)
         with (self.root / "vergleich.csv").open(encoding="utf-8-sig", newline="") as stream:
             row = next(csv.DictReader(stream))
@@ -56,13 +56,40 @@ class BenchmarkTests(unittest.TestCase):
         self.assertAlmostEqual(float(row["ils_minus_grow_percentage_points"]), 100 / 3)
 
     def test_failed_or_incompatible_runs_do_not_get_a_winner(self):
-        grow, ils = self.valid_row("grow"), self.valid_row("ils")
+        grow, ils, grasp = self.valid_row("grow"), self.valid_row("ils"), self.valid_row("grasp")
         for invalid in [dict(ils, valid=False, status="timeout", covered=""),
                         dict(ils, time_limit_seconds=1)]:
-            benchmark.write_tables(self.root, {("input", "grow"): grow, ("input", "ils"): invalid})
+            benchmark.write_tables(self.root, {("input", "grow"): grow, ("input", "ils"): invalid,
+                                              ("input", "grasp"): grasp})
             with (self.root / "vergleich.csv").open(encoding="utf-8-sig", newline="") as stream:
                 row = next(csv.DictReader(stream))
-            self.assertNotIn(row["winner"], {"grow", "ils", "tie"})
+            self.assertNotIn(row["winner"], {"grow", "ils", "grasp", "tie"})
+
+    def test_comparison_supports_grasp_wins_and_partial_ties(self):
+        for scores, winner in [((1, 2, 3), "grasp"), ((3, 3, 2), "grow+ils"), ((2, 2, 2), "tie")]:
+            records = {("input", algorithm): self.valid_row(algorithm, score)
+                       for algorithm, score in zip(benchmark.ALGORITHMS, scores)}
+            benchmark.write_tables(self.root, records)
+            with (self.root / "vergleich.csv").open(encoding="utf-8-sig", newline="") as stream:
+                row = next(csv.DictReader(stream))
+            self.assertEqual(row["winner"], winner)
+            self.assertEqual(int(row["grasp_minus_grow_nodes"]), scores[2] - scores[0])
+            self.assertEqual(int(row["grasp_minus_ils_nodes"]), scores[2] - scores[1])
+
+    def test_grasp_resume_requires_matching_seed(self):
+        row = self.valid_row("grasp")
+        row["seed"] = 42
+        self.assertTrue(benchmark.reusable(row, self.instance, self.args, "binary"))
+        self.args.seed = 7
+        self.assertFalse(benchmark.reusable(row, self.instance, self.args, "binary"))
+
+    def test_grasp_command_receives_budget_and_seed(self):
+        with patch.object(benchmark.subprocess, "run", side_effect=subprocess.TimeoutExpired(["commando"], 60)):
+            row = benchmark.solve(self.instance, Path("family/input.txt"), "grasp", self.args, "binary")
+        command = row["command"]
+        self.assertEqual(command[command.index("-algo") + 1], "grasp")
+        self.assertEqual(command[command.index("-time") + 1], "30")
+        self.assertEqual(command[command.index("-seed") + 1], "42")
 
     def test_timeout_is_not_reported_as_zero_coverage(self):
         with patch.object(benchmark.subprocess, "run", side_effect=subprocess.TimeoutExpired(["commando"], 60)):

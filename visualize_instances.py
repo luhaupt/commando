@@ -220,12 +220,18 @@ def layout_and_title(path, description, graph, layout):
     return pos, title
 
 
+def get_covered_vertices(graph, radii, selected):
+    """Union der Reichweiten der ausgewählten Stationen (aus lukas-testing)."""
+    covered = set()
+    for center in selected:
+        covered.update(nx.single_source_shortest_path_length(graph, center, cutoff=radii[center - 1]))
+    return covered
+
+
 def visualize(path, destination, layout="auto", show_solution=False):
     if show_solution:
         description, graph, radii, selected, budget = read_instance(path, with_solution=True)
-        covered = set()
-        for v in selected:
-            covered.update(nx.single_source_shortest_path_length(graph, v, cutoff=radii[v - 1]))
+        covered = get_covered_vertices(graph, radii, selected)
         if not nx.is_connected(graph.subgraph(covered)):
             raise ValueError("Das abgedeckte Gebiet der Lösung ist nicht zusammenhängend")
     else:

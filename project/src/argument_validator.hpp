@@ -89,8 +89,10 @@ class ArgumentValidator {
                     options.algorithm = Algorithm::Grow;
                 else if (value == "ils")
                     options.algorithm = Algorithm::Ils;
+                else if (value == "grasp")
+                    options.algorithm = Algorithm::Grasp;
                 else {
-                    result.error = "Option -algo expects grow or ils.";
+                    result.error = "Option -algo expects grow, ils, or grasp.";
                     return result;
                 }
             } else if (arg == "-starts") {
@@ -170,8 +172,8 @@ class ArgumentValidator {
         } else if (options.algorithm == Algorithm::Grow && ils_options) {
             result.error = "Grow does not take -iterations or -seed.";
             return result;
-        } else if (options.algorithm == Algorithm::Ils && have_starts) {
-            result.error = "ILS does not take -starts.";
+        } else if (options.algorithm != Algorithm::Grow && have_starts) {
+            result.error = "ILS and GRASP do not take -starts.";
             return result;
         }
 
@@ -185,7 +187,7 @@ class ArgumentValidator {
             << "  " << programName << "\n"
             << "      Display this help message.\n\n"
             << "  " << programName
-            << " -in <input> -out <output> [-algo grow|ils]\n"
+            << " -in <input> -out <output> [-algo grow|ils|grasp]\n"
             << "      [-starts N] [-iterations <number> | -time <seconds>] [-seed <number>]\n"
             << "      Solve the instance and write the solution.\n\n"
             << "      Default algorithm: grow.\n"
@@ -201,6 +203,8 @@ class ArgumentValidator {
             << "              They stop at safe checkpoints; finishing an operation can exceed the budget.\n"
             << "              Without -algo, -iterations or -seed selects ils.\n"
             << "              -time alone also selects ils; together with -starts it selects grow.\n\n"
+            << "      grasp   GRASP + ILS from lukas-testing.\n"
+            << "              Takes -iterations, -seed, and -time, like ils.\n\n"
             << "  " << programName << " -eval <input>\n"
             << "      Evaluate a given solution.\n";
     }

@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Advanced-Instanzen nacheinander mit Grow und ILS vergleichen.
+"""Advanced-Instanzen nacheinander mit Grow, ILS und GRASP-ILS vergleichen.
 
 Start (5 Sekunden Berechnungsbudget je Algorithmus und Instanz):
     .venv/bin/python benchmark_advanced.py
@@ -12,7 +12,7 @@ Eine bestimmte Instanz:
 
 Ergebnisse: project/results/advanced_comparison/
     ergebnisse.csv   Abdeckung, Stationszahl, Laufzeiten und Prüfstatus
-    vergleich.csv    Grow und ILS nebeneinander, Differenz und Gewinner
+    vergleich.csv    alle drei Verfahren nebeneinander, Differenzen und Gewinner
     solutions/      vollständige, mit -eval geprüfte Lösungen
     visualizations/ Lösungsbilder (standardmäßig PDF, alle Knoten und Kanten)
     records/        einzelne Messdatensätze zum Fortsetzen
@@ -23,7 +23,7 @@ neu berechnen. Fehlende Bilder werden nachgeholt. Die Löser und die Bilderstell
 laufen sequentiell, ohne konkurrierende Benchmark-Prozesse.
 
 Das Budget zählt Vorberechnung und Suche, ohne Datei-I/O und Visualisierung.
-Beide Löser stoppen an sicheren Stellen; eine laufende Operation kann das Budget
+Alle Löser stoppen an sicheren Stellen; eine laufende Operation kann das Budget
 überschreiten. Überschreitungen werden gespeichert. Ein zusätzlicher Wächter
 beendet einen Prozess nach Budget + --grace-seconds (einschließlich Datei-I/O).
 Ein solcher Abbruch zählt als Fehler, niemals als Lösung mit Abdeckung null.
@@ -33,6 +33,7 @@ Die Vollabdeckung in Prozent ist keine Gütegarantie relativ zum Optimum.
 import argparse
 import csv
 import hashlib
+import itertools
 import json
 import math
 import os
@@ -48,7 +49,7 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parent
 DEFAULT_INSTANCES = ROOT / "project/instances/advanced"
 DEFAULT_OUTPUT = ROOT / "project/results/advanced_comparison"
-ALGORITHMS = ("grow", "ils")
+ALGORITHMS = ("grow", "ils", "grasp")
 FIELDS = [
     "instance", "family", "algorithm", "n", "m", "k", "seed", "time_limit_seconds",
     "status", "valid", "covered", "coverage_percent", "uncovered", "selected_stations",
@@ -57,9 +58,13 @@ FIELDS = [
     "log_file", "error",
 ]
 COMPARISON_FIELDS = [
-    "instance", "n", "m", "k", "grow_status", "ils_status", "grow_covered", "ils_covered",
-    "grow_coverage_percent", "ils_coverage_percent", "ils_minus_grow_nodes",
-    "ils_minus_grow_percentage_points", "winner", "grow_seconds", "ils_seconds",
+    "instance", "n", "m", "k",
+    *[algorithm + "_" + suffix for algorithm in ALGORITHMS
+      for suffix in ("status", "covered", "coverage_percent", "seconds")],
+    *[second + "_minus_" + first + "_" + suffix
+      for first, second in itertools.combinations(ALGORITHMS, 2)
+      for suffix in ("nodes", "percentage_points")],
+    "winner",
 ]
 
 
@@ -104,15 +109,20 @@ def write_tables(output, records):
             for source, suffix in [("covered", "covered"), ("coverage_percent", "coverage_percent"),
                                    ("solver_seconds", "seconds")]:
                 comparison[algorithm + "_" + suffix] = row.get(source, "")
+        def signature(row):
+            return row["time_limit_seconds"], row["binary_sha256"], row["input_sha256"]
+
+        for first, second in itertools.combinations(ALGORITHMS, 2):
+            left, right = pair.get(first, {}), pair.get(second, {})
+            if left.get("valid") and right.get("valid") and signature(left) == signature(right):
+                delta = right["covered"] - left["covered"]
+                comparison[second + "_minus_" + first + "_nodes"] = delta
+                comparison[second + "_minus_" + first + "_percentage_points"] = 100 * delta / sample["n"]
         if all(pair.get(algorithm, {}).get("valid") for algorithm in ALGORITHMS):
-            grow, ils = pair["grow"], pair["ils"]
-            # Ergebnisse mit unterschiedlichen Budgets/Programmversionen nicht als Paar auswerten.
-            if (grow["time_limit_seconds"], grow["binary_sha256"], grow["input_sha256"]) == (
-                    ils["time_limit_seconds"], ils["binary_sha256"], ils["input_sha256"]):
-                delta = ils["covered"] - grow["covered"]
-                comparison.update(ils_minus_grow_nodes=delta,
-                                  ils_minus_grow_percentage_points=100 * delta / sample["n"],
-                                  winner="ils" if delta > 0 else "grow" if delta < 0 else "tie")
+            if len({signature(pair[algorithm]) for algorithm in ALGORITHMS}) == 1:
+                best = max(pair[algorithm]["covered"] for algorithm in ALGORITHMS)
+                winners = [algorithm for algorithm in ALGORITHMS if pair[algorithm]["covered"] == best]
+                comparison["winner"] = "tie" if len(winners) == len(ALGORITHMS) else "+".join(winners)
             else:
                 comparison["winner"] = "incompatible_runs"
         comparisons.append(comparison)
@@ -145,10 +155,10 @@ def solve(path, relative, algorithm, args, binary_hash):
     log.parent.mkdir(parents=True, exist_ok=True)
     command = [str(ROOT / "commando"), "-in", str(path), "-out", str(temporary),
                "-algo", algorithm, "-time", str(args.time_limit)]
-    if algorithm == "ils":
+    if algorithm in {"ils", "grasp"}:
         command += ["-seed", str(args.seed)]
     row = dict(instance=relative.as_posix(), family=relative.parts[0] if len(relative.parts) > 1 else "",
-               algorithm=algorithm, n=n, m=m, k=k, seed=args.seed if algorithm == "ils" else "",
+               algorithm=algorithm, n=n, m=m, k=k, seed=args.seed if algorithm in {"ils", "grasp"} else "",
                time_limit_seconds=args.time_limit, binary_sha256=binary_hash,
                input_sha256=sha256(path), status="error", valid=False,
                visualization_status="pending", solution_file=str(solution), log_file=str(log),
@@ -238,7 +248,7 @@ def reusable(row, path, args, binary_hash):
     return (row.get("time_limit_seconds") == args.time_limit
             and row.get("binary_sha256") == binary_hash
             and row.get("input_sha256") == sha256(path)
-            and (row["algorithm"] != "ils" or row.get("seed") == args.seed)
+            and (row["algorithm"] == "grow" or row.get("seed") == args.seed)
             and solution.is_file() and row.get("solution_sha256") == sha256(solution))
 
 
@@ -254,7 +264,7 @@ def main():
     parser.add_argument("--instances", type=Path, default=DEFAULT_INSTANCES)
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--time-limit", type=positive_int, default=5, help="Sekunden je Löser und Instanz (5)")
-    parser.add_argument("--seed", type=int, default=42, help="ILS-Zufallsseed (42)")
+    parser.add_argument("--seed", type=int, default=42, help="Zufallsseed für ILS und GRASP-ILS (42)")
     parser.add_argument("--pattern", default="*.txt", help="Dateimuster für die rekursive Instanzauswahl")
     parser.add_argument("--limit", type=positive_int, help="Nur die ersten N Instanzen nach aufsteigender Größe")
     parser.add_argument("--format", choices=("pdf", "png"), default="pdf")
@@ -293,15 +303,16 @@ def main():
             records[(row["instance"], row["algorithm"])] = row
         except (ValueError, KeyError) as error:
             parser.error(f"Messdatensatz unlesbar: {path}: {error}")
-    print(f"{len(paths)} Instanzen × 2 Algorithmen, je höchstens {args.time_limit} s Suchbudget.", flush=True)
-    print(f"Budgetsumme: {len(paths) * 2 * args.time_limit / 3600:.2f} Stunden; "
+    print(f"{len(paths)} Instanzen × {len(ALGORITHMS)} Algorithmen, je höchstens {args.time_limit} s Suchbudget.", flush=True)
+    print(f"Budgetsumme: {len(paths) * len(ALGORITHMS) * args.time_limit / 3600:.2f} Stunden; "
           "Datei-I/O, Prüfungen und Bilder zusätzlich. Fertige Läufe werden fortgesetzt.", flush=True)
     selected_records = []
     for index, path in enumerate(paths):
         relative = path.relative_to(args.instances)
         print(f"[{index + 1}/{len(paths)}] {relative}", flush=True)
-        # Reihenfolge alternieren; beide Löser messen, bevor die Bilderstellung beginnt.
-        algorithms = ALGORITHMS if index % 2 == 0 else tuple(reversed(ALGORITHMS))
+        # Reihenfolge rotieren; alle Löser messen, bevor die Bilderstellung beginnt.
+        offset = index % len(ALGORITHMS)
+        algorithms = ALGORITHMS[offset:] + ALGORITHMS[:offset]
         pair = []
         for algorithm in algorithms:
             key = (relative.as_posix(), algorithm)
