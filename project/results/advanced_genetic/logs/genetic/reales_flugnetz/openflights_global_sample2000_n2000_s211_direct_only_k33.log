@@ -1,0 +1,12 @@
+$ /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/commando -in /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/instances/advanced/reales_flugnetz/openflights_global_sample2000_n2000_s211_direct_only_k33.txt -out /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_genetic/solutions/genetic/reales_flugnetz/openflights_global_sample2000_n2000_s211_direct_only_k33.part -algo genetic -time 5 -seed 42
+1574	5.000118291
+
+
+-eval:
+1574
+
+
+
+
+$ /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/.venv/bin/python /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/visualize_instances.py /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_genetic/solutions/genetic/reales_flugnetz/openflights_global_sample2000_n2000_s211_direct_only_k33.txt --show-solution -o /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_genetic/visualizations/genetic/reales_flugnetz/openflights_global_sample2000_n2000_s211_direct_only_k33.pdf
+Bild: /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_genetic/visualizations/genetic/reales_flugnetz/openflights_global_sample2000_n2000_s211_direct_only_k33.pdf

@@ -1,0 +1,12 @@
+$ /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/commando -in /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/instances/advanced/verteilnetz_hubs/hubs_n5000_s101_wide_ranges_k17.txt -out /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_genetic/solutions/genetic/verteilnetz_hubs/hubs_n5000_s101_wide_ranges_k17.part -algo genetic -time 5 -seed 42
+4337	5.000470209
+
+
+-eval:
+4337
+
+
+
+
+$ /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/.venv/bin/python /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/visualize_instances.py /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_genetic/solutions/genetic/verteilnetz_hubs/hubs_n5000_s101_wide_ranges_k17.txt --show-solution -o /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_genetic/visualizations/genetic/verteilnetz_hubs/hubs_n5000_s101_wide_ranges_k17.pdf
+Bild: /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_genetic/visualizations/genetic/verteilnetz_hubs/hubs_n5000_s101_wide_ranges_k17.pdf

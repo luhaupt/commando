@@ -1,0 +1,12 @@
+$ /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/commando -in /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/instances/advanced/lager_labyrinth/maze_n100000_s11_k11737.txt -out /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_genetic/solutions/genetic/lager_labyrinth/maze_n100000_s11_k11737.part -algo genetic -time 5 -seed 42
+97612	5.009367125
+
+
+-eval:
+97612
+
+
+
+
+$ /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/.venv/bin/python /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/visualize_instances.py /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_genetic/solutions/genetic/lager_labyrinth/maze_n100000_s11_k11737.txt --show-solution -o /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_genetic/visualizations/genetic/lager_labyrinth/maze_n100000_s11_k11737.pdf
+Bild: /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_genetic/visualizations/genetic/lager_labyrinth/maze_n100000_s11_k11737.pdf

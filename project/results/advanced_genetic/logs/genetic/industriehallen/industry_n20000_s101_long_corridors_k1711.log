@@ -1,0 +1,12 @@
+$ /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/commando -in /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/instances/advanced/industriehallen/industry_n20000_s101_long_corridors_k1711.txt -out /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_genetic/solutions/genetic/industriehallen/industry_n20000_s101_long_corridors_k1711.part -algo genetic -time 5 -seed 42
+10417	5.000831250
+
+
+-eval:
+10417
+
+
+
+
+$ /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/.venv/bin/python /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/visualize_instances.py /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_genetic/solutions/genetic/industriehallen/industry_n20000_s101_long_corridors_k1711.txt --show-solution -o /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_genetic/visualizations/genetic/industriehallen/industry_n20000_s101_long_corridors_k1711.pdf
+Bild: /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_genetic/visualizations/genetic/industriehallen/industry_n20000_s101_long_corridors_k1711.pdf

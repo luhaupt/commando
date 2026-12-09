@@ -1,0 +1,12 @@
+$ /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/commando -in /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/instances/advanced/reales_flugnetz/openflights_global_sample1000_n1000_s101_mixed_hops_k15.txt -out /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_genetic/solutions/genetic/reales_flugnetz/openflights_global_sample1000_n1000_s101_mixed_hops_k15.part -algo genetic -time 5 -seed 42
+975	5.000080667
+
+
+-eval:
+975
+
+
+
+
+$ /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/.venv/bin/python /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/visualize_instances.py /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_genetic/solutions/genetic/reales_flugnetz/openflights_global_sample1000_n1000_s101_mixed_hops_k15.txt --show-solution -o /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_genetic/visualizations/genetic/reales_flugnetz/openflights_global_sample1000_n1000_s101_mixed_hops_k15.pdf
+Bild: /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_genetic/visualizations/genetic/reales_flugnetz/openflights_global_sample1000_n1000_s101_mixed_hops_k15.pdf

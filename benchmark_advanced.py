@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Advanced-Instanzen nacheinander mit Grow, ILS und GRASP-ILS vergleichen.
+"""Den genetischen Algorithmus auf allen Advanced-Instanzen benchmarken.
 
 Start (5 Sekunden Berechnungsbudget je Algorithmus und Instanz):
     .venv/bin/python benchmark_advanced.py
@@ -10,10 +10,13 @@ Kurzer Probelauf:
 Eine bestimmte Instanz:
     .venv/bin/python benchmark_advanced.py --pattern 'maze_n20000_s11_k660.txt'
 
-Optional mit dem neueren genetischen Algorithmus aus lukas-testing:
-    .venv/bin/python benchmark_advanced.py --algorithms grow ils grasp genetic
+Optional die bisherigen drei Verfahren vergleichen:
+    .venv/bin/python benchmark_advanced.py --algorithms grow ils grasp --output project/results/advanced_comparison
 
-Ergebnisse: project/results/advanced_comparison/
+Optional alle vier Verfahren vergleichen:
+    .venv/bin/python benchmark_advanced.py --algorithms grow ils grasp genetic --output project/results/advanced_comparison_all
+
+Ergebnisse: project/results/advanced_genetic/
     ergebnisse.csv   Abdeckung, Stationszahl, Laufzeiten und Prüfstatus
     vergleich.csv    ausgewählte Verfahren nebeneinander, Differenzen und Gewinner
     solutions/      vollständige, mit -eval geprüfte Lösungen
@@ -51,7 +54,8 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parent
 DEFAULT_INSTANCES = ROOT / "project/instances/advanced"
-DEFAULT_OUTPUT = ROOT / "project/results/advanced_comparison"
+DEFAULT_OUTPUT = ROOT / "project/results/advanced_genetic"
+DEFAULT_ALGORITHMS = ("genetic",)
 ALGORITHMS = ("grow", "ils", "grasp")
 SUPPORTED_ALGORITHMS = (*ALGORITHMS, "genetic")
 FIELDS = [
@@ -270,8 +274,8 @@ def main():
     parser.add_argument("--output", type=Path, default=DEFAULT_OUTPUT)
     parser.add_argument("--time-limit", type=positive_int, default=5, help="Sekunden je Löser und Instanz (5)")
     parser.add_argument("--seed", type=int, default=42, help="Zufallsseed für die randomisierten Verfahren (42)")
-    parser.add_argument("--algorithms", nargs="+", choices=SUPPORTED_ALGORITHMS, default=ALGORITHMS,
-                        help="Verfahren auswählen (Standard: grow ils grasp); optional genetic hinzufügen")
+    parser.add_argument("--algorithms", nargs="+", choices=SUPPORTED_ALGORITHMS, default=DEFAULT_ALGORITHMS,
+                        help="Verfahren auswählen (Standard: nur genetic)")
     parser.add_argument("--pattern", default="*.txt", help="Dateimuster für die rekursive Instanzauswahl")
     parser.add_argument("--limit", type=positive_int, help="Nur die ersten N Instanzen nach aufsteigender Größe")
     parser.add_argument("--format", choices=("pdf", "png"), default="pdf")

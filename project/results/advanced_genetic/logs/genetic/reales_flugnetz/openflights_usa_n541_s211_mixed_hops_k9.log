@@ -1,0 +1,12 @@
+$ /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/commando -in /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/instances/advanced/reales_flugnetz/openflights_usa_n541_s211_mixed_hops_k9.txt -out /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_genetic/solutions/genetic/reales_flugnetz/openflights_usa_n541_s211_mixed_hops_k9.part -algo genetic -time 5 -seed 42
+479	5.000048916
+
+
+-eval:
+479
+
+
+
+
+$ /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/.venv/bin/python /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/visualize_instances.py /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_genetic/solutions/genetic/reales_flugnetz/openflights_usa_n541_s211_mixed_hops_k9.txt --show-solution -o /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_genetic/visualizations/genetic/reales_flugnetz/openflights_usa_n541_s211_mixed_hops_k9.pdf
+Bild: /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_genetic/visualizations/genetic/reales_flugnetz/openflights_usa_n541_s211_mixed_hops_k9.pdf

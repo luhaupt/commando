@@ -1,0 +1,12 @@
+$ /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/commando -in /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/instances/advanced/verteilnetz_hubs/hubs_n20000_s211_wide_ranges_k198.txt -out /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_genetic/solutions/genetic/verteilnetz_hubs/hubs_n20000_s211_wide_ranges_k198.part -algo genetic -time 5 -seed 42
+19630	5.005758333
+
+
+-eval:
+19630
+
+
+
+
+$ /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/.venv/bin/python /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/visualize_instances.py /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_genetic/solutions/genetic/verteilnetz_hubs/hubs_n20000_s211_wide_ranges_k198.txt --show-solution -o /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_genetic/visualizations/genetic/verteilnetz_hubs/hubs_n20000_s211_wide_ranges_k198.pdf
+Bild: /Users/dleber/Desktop/Studium/Algorithm_Engineering/commando/project/results/advanced_genetic/visualizations/genetic/verteilnetz_hubs/hubs_n20000_s211_wide_ranges_k198.pdf
